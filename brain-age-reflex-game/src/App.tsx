@@ -138,9 +138,12 @@ function formatRatioAsPercent(ratio: number | null): string {
   return `${Math.round(normalized)}%`;
 }
 
+type Translations = ReturnType<typeof getTranslations>;
+
 function buildLevelResultMetrics(
   level: GameLevelConfig,
-  gameMetrics: AnyMiniGameMetrics
+  gameMetrics: AnyMiniGameMetrics,
+  t: Translations
 ): LevelResultMetricItem[] {
   if (level.gameId === 'reaction') {
     const items: LevelResultMetricItem[] = [];
@@ -148,14 +151,14 @@ function buildLevelResultMetrics(
     const falseStarts = getNumericField(gameMetrics, ['falseStarts']);
     if (medianMs !== null) {
       items.push({
-        label: 'Медиана реакция',
+        label: t.levelMedianReaction,
         value: formatMsAsSeconds(medianMs),
         accent: '#34d399',
       });
     }
     if (falseStarts !== null) {
       items.push({
-        label: 'Фалстартове',
+        label: t.levelError,
         value: `${Math.round(falseStarts)}`,
         accent: '#fbbf24',
       });
@@ -168,7 +171,7 @@ function buildLevelResultMetrics(
     if (accuracy === null) return [];
     return [
       {
-        label: 'Accuracy',
+        label: t.levelAccuracy,
         value: formatRatioAsPercent(accuracy),
         accent: '#38bdf8',
       },
@@ -180,7 +183,7 @@ function buildLevelResultMetrics(
     if (totalSeconds === null) return [];
     return [
       {
-        label: 'Avarage Time',
+        label: t.levelAvgTime,
         value: `${totalSeconds.toFixed(2)} s`,
         accent: '#34d399',
       },
@@ -193,14 +196,14 @@ function buildLevelResultMetrics(
     const avgAnswerMs = getNumericField(gameMetrics, ['avgAnswerMs']);
     if (accuracy !== null) {
       items.push({
-        label: 'Accuracy',
+        label: t.levelAccuracy,
         value: formatRatioAsPercent(accuracy),
         accent: '#38bdf8',
       });
     }
     if (avgAnswerMs !== null) {
       items.push({
-        label: 'Avarage Time',
+        label: t.levelAvgTime,
         value: formatMsAsSeconds(avgAnswerMs),
         accent: '#34d399',
       });
@@ -214,14 +217,14 @@ function buildLevelResultMetrics(
   const avgAnswerMs = getNumericField(gameMetrics, ['avgAnswerMs']);
   if (accuracy !== null) {
     items.push({
-      label: 'Accuracy',
+      label: t.levelAccuracy,
       value: formatRatioAsPercent(accuracy),
       accent: '#38bdf8',
     });
   }
   if (avgAnswerMs !== null) {
     items.push({
-      label: 'Avarage Time',
+      label: t.levelAvgTime,
       value: formatMsAsSeconds(avgAnswerMs),
       accent: '#34d399',
     });
@@ -503,12 +506,17 @@ export function App() {
     [activeLevel]
   );
 
+  const completedLevelStarsInfo = useMemo(
+  () => (levelSummary ? getStarTargetsForLevel(levelSummary.level) : null),
+  [levelSummary]
+);
+
   const resultMetricsList = useMemo(
     () =>
       levelSummary
-        ? buildLevelResultMetrics(levelSummary.level, levelSummary.metrics)
+        ? buildLevelResultMetrics(levelSummary.level, levelSummary.metrics, t)
         : [],
-    [levelSummary]
+    [levelSummary, t]
   );
 
   return (
@@ -959,7 +967,7 @@ export function App() {
           </div>
         )}
 
-        {view === 'level-result' && levelSummary && (
+{view === 'level-result' && levelSummary && (
           <section
             style={{
               display: 'flex',
@@ -969,6 +977,34 @@ export function App() {
               justifyContent: 'center',
             }}
           >
+            {completedLevelStarsInfo && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: '6px',
+                  padding: '8px 10px',
+                  borderRadius: '12px',
+                  backgroundColor: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid rgba(148, 163, 184, 0.16)',
+                  fontSize: '0.76rem',
+                }}
+              >
+                <span>
+                  <strong style={{ color: '#fbbf24' }}>★</strong>{' '}
+                  {completedLevelStarsInfo.oneStar}
+                </span>
+                <span>
+                  <strong style={{ color: '#fbbf24' }}>★★</strong>{' '}
+                  {completedLevelStarsInfo.twoStars}
+                </span>
+                <span>
+                  <strong style={{ color: '#fbbf24' }}>★★★</strong>{' '}
+                  {completedLevelStarsInfo.threeStars}
+                </span>
+              </div>
+            )}
+
             <div
               className="card"
               style={{
