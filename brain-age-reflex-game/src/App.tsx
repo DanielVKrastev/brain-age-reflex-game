@@ -73,6 +73,7 @@ interface CompletedLevelSummary {
   level: GameLevelConfig;
   earnedStars: StarRating;
   bestStars: StarRating;
+  metrics: AnyMiniGameMetrics;
 }
 
 const GAME_STAGES: GameStage[] = [
@@ -141,6 +142,7 @@ export function App() {
     setReportOpen(false);
     setHelpOpen(false);
     setSelectedLevelsGame(null);
+    setLevelSummary(null);
     setMetrics({});
     setView('welcome');
   }, []);
@@ -166,6 +168,7 @@ export function App() {
       }
 
       if (view === 'level-play' || view === 'level-result') {
+        setLevelSummary(null);
         setView('levels-hub');
         return;
       }
@@ -175,10 +178,7 @@ export function App() {
         return;
       }
 
-      // За GAME_STAGES и останалите екрани -> директно към welcome
-      setMetrics({});
-      setView('welcome');
-
+      // For GAME_STAGES and the other screens -> go directly to welcome
       setMetrics({});
       setView('welcome');
     },
@@ -231,6 +231,7 @@ export function App() {
     setHelpOpen(false);
     setReportOpen(false);
     setActiveLevel(null);
+    setLevelSummary(null);
     setMetrics({});
     setSessionId((prev) => prev + 1);
     setView('reaction');
@@ -314,6 +315,7 @@ export function App() {
       level: activeLevel,
       earnedStars,
       bestStars,
+      metrics: gameMetrics,
     });
     setView('level-result');
   };
@@ -373,6 +375,27 @@ export function App() {
     stroop: t.stroopTitle,
     'math-blitz': t.mathBlitzTitle,
   };
+
+  const mathMetrics =
+    levelSummary?.level.gameId === 'math-blitz'
+      ? (levelSummary.metrics as MathBlitzMetrics)
+      : null;
+
+  const stroopMetrics =
+    levelSummary?.level.gameId === 'stroop'
+      ? (levelSummary.metrics as StroopMetrics)
+      : null;
+
+  const stroopAvgMs: number | null = (() => {
+    if (!stroopMetrics) return null;
+    if ('avgReactionMs' in stroopMetrics && typeof stroopMetrics.avgReactionMs === 'number') {
+      return stroopMetrics.avgReactionMs;
+    }
+    if ('avgAnswerMs' in stroopMetrics && typeof stroopMetrics.avgAnswerMs === 'number') {
+      return stroopMetrics.avgAnswerMs;
+    }
+    return null;
+  })();
 
   return (
     <div className="app-shell">
@@ -838,6 +861,72 @@ export function App() {
                 {'★'.repeat(levelSummary.earnedStars)}
                 {'☆'.repeat(3 - levelSummary.earnedStars)}
               </div>
+
+              {mathMetrics && (
+                <div
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    justifyContent: 'space-around',
+                    gap: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '12px',
+                    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  <span>
+                    {t.levelAccuracy}:{' '}
+                    <strong style={{ color: '#38bdf8' }}>
+                      {Number.isFinite(mathMetrics.accuracy)
+                        ? `${Math.round(mathMetrics.accuracy * 100)}%`
+                        : '0%'}
+                    </strong>
+                  </span>
+                  <span>
+                    {t.levelAvgTime}:{' '}
+                    <strong style={{ color: '#34d399' }}>
+                      {Number.isFinite(mathMetrics.avgAnswerMs)
+                        ? `${(mathMetrics.avgAnswerMs / 1000).toFixed(2)} s`
+                        : '0.00 s'}
+                    </strong>
+                  </span>
+                </div>
+              )}
+
+              {stroopMetrics && (
+                <div
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    justifyContent: 'space-around',
+                    gap: '12px',
+                    padding: '10px 12px',
+                    borderRadius: '12px',
+                    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  <span>
+                    {t.levelAccuracy}:{' '}
+                    <strong style={{ color: '#38bdf8' }}>
+                      {Number.isFinite(stroopMetrics.accuracy)
+                        ? `${Math.round(stroopMetrics.accuracy * 100)}%`
+                        : '0%'}
+                    </strong>
+                  </span>
+                  {stroopAvgMs !== null && (
+                    <span>
+                      {t.levelAvgTime}:{' '}
+                      <strong style={{ color: '#34d399' }}>
+                        {Number.isFinite(stroopAvgMs)
+                          ? `${(stroopAvgMs / 1000).toFixed(2)} s`
+                          : '0.00 s'}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+              )}
 
               {levelSummary.earnedStars === 0 && (
                 <p

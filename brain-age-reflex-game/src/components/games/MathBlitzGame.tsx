@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -24,6 +24,10 @@ type Phase = 'intro' | 'playing' | 'done';
 
 const DEFAULT_ROUNDS = 7;
 
+function nowMs(): number {
+  return performance.now();
+}
+
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
@@ -33,10 +37,8 @@ function buildQuestion(roundIndex: number): MathQuestion {
     roundIndex < 3 ? ['+', '-'] : ['+', '-', '×'];
   const op = ops[randomInt(0, ops.length - 1)];
 
-  // eslint-disable-next-line no-useless-assignment
-  let prompt = '';
-  // eslint-disable-next-line no-useless-assignment
-  let answer = 0;
+  let prompt: string;
+  let answer: number;
 
   if (op === '+') {
     const a = randomInt(12, 58);
@@ -87,7 +89,6 @@ export function MathBlitzGame({
   totalRounds,
   onComplete,
 }: MathBlitzGameProps) {
-
   const roundsCount = totalRounds ?? DEFAULT_ROUNDS;
   const t = getTranslations(locale);
 
@@ -103,6 +104,14 @@ export function MathBlitzGame({
   const advanceTimerRef = useRef<number | null>(null);
   const completedRef = useRef<boolean>(false);
 
+  const avgAnswerMs = useMemo(() => {
+    if (reactionTimesMs.length === 0) return 0;
+    return Math.round(
+      reactionTimesMs.reduce((sum, item) => sum + item, 0) /
+        reactionTimesMs.length
+    );
+  }, [reactionTimesMs]);
+
   const clearAdvanceTimer = useCallback(() => {
     if (advanceTimerRef.current !== null) {
       window.clearTimeout(advanceTimerRef.current);
@@ -115,7 +124,7 @@ export function MathBlitzGame({
     setQuestion(nextQ);
     setFeedback(null);
     setLocked(false);
-    questionStartRef.current = performance.now();
+    questionStartRef.current = nowMs();
   }, []);
 
   useEffect(() => {
@@ -130,14 +139,6 @@ export function MathBlitzGame({
 
     const finishTimer = window.setTimeout(() => {
       const accuracy = correctCount / roundsCount;
-      const avgAnswerMs =
-        reactionTimesMs.length > 0
-          ? Math.round(
-              reactionTimesMs.reduce((sum, item) => sum + item, 0) /
-                reactionTimesMs.length
-            )
-          : 0;
-
       onComplete({
         accuracy,
         avgAnswerMs,
@@ -147,7 +148,7 @@ export function MathBlitzGame({
     return () => {
       window.clearTimeout(finishTimer);
     };
-  }, [phase, correctCount, reactionTimesMs, onComplete]);
+  }, [phase, correctCount, roundsCount, avgAnswerMs, onComplete]);
 
   const handleStart = () => {
     completedRef.current = false;
@@ -163,17 +164,12 @@ export function MathBlitzGame({
     if (phase !== 'playing' || locked) return;
     setLocked(true);
 
-    const elapsedMs = Math.max(
-      1,
-      Math.round(performance.now() - questionStartRef.current)
-    );
-    const nextTimes = [...reactionTimesMs, elapsedMs];
-    setReactionTimesMs(nextTimes);
+    const elapsedMs = Math.max(1, Math.round(nowMs() - questionStartRef.current));
+    setReactionTimesMs((prev) => [...prev, elapsedMs]);
 
     const isCorrect = selected === question.answer;
-    const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
     if (isCorrect) {
-      setCorrectCount(nextCorrect);
+      setCorrectCount((prev) => prev + 1);
       setFeedback(t.correctAnswer);
       void triggerMathHaptic(ImpactStyle.Light);
     } else {
@@ -308,20 +304,6 @@ export function MathBlitzGame({
               </button>
             ))}
           </div>
-        </div>
-      )}
-
-      {phase === 'done' && (
-        <div
-          className="card"
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <span style={{ color: '#94a3b8' }}>{t.calculatingResult}</span>
         </div>
       )}
     </section>
