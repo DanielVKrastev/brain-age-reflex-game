@@ -111,6 +111,8 @@ export interface TranslationDictionary {
     levelRetryButton: string;
     levelBackToListButton: string;
     levelEarnStarHint: string;
+    levelAccuracy: string;
+    levelAvgTime: string;
 }
 
 export const SUPPORTED_LOCALES: Array<{ code: AppLocale; label: string }> = [
@@ -243,6 +245,8 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         levelRetryButton: 'Повтори нивото',
         levelBackToListButton: 'Към нивата',
         levelEarnStarHint: 'Събери поне 1 ★, за да отключиш следващото ниво.',
+        levelAccuracy: 'Точност',
+        levelAvgTime: 'Средно време',
     },
     en: {
         appTitle: 'Brain Age & Reflex',
@@ -360,6 +364,8 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         levelRetryButton: 'Retry Level',
         levelBackToListButton: 'Back to Levels',
         levelEarnStarHint: 'Earn at least 1 ★ to unlock the next level.',
+        levelAccuracy: 'Accuracy',
+        levelAvgTime: 'Avarage time',
     },
     de: {
         appTitle: 'Brain Age & Reflex',

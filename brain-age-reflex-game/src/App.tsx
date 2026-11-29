@@ -13,6 +13,7 @@ import { ResultCard } from './components/ResultCard';
 import {
   evaluateStarsForLevel,
   getLevelsForGame,
+  getStarTargetsForLevel,
 } from './data/levelsConfig';
 import {
   formatText,
@@ -76,6 +77,12 @@ interface CompletedLevelSummary {
   metrics: AnyMiniGameMetrics;
 }
 
+interface LevelResultMetricItem {
+  label: string;
+  value: string;
+  accent: string;
+}
+
 const GAME_STAGES: GameStage[] = [
   'reaction',
   'memory',
@@ -106,6 +113,120 @@ function mapViewToHelpContext(
     default:
       return 'home';
   }
+}
+
+function getNumericField(obj: unknown, keys: string[]): number | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const record = obj as Record<string, unknown>;
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return val;
+    }
+  }
+  return null;
+}
+
+function formatMsAsSeconds(ms: number | null): string {
+  if (ms === null || !Number.isFinite(ms)) return '0.00 s';
+  return `${(ms / 1000).toFixed(2)} s`;
+}
+
+function formatRatioAsPercent(ratio: number | null): string {
+  if (ratio === null || !Number.isFinite(ratio)) return '0%';
+  const normalized = ratio > 1 ? ratio : ratio * 100;
+  return `${Math.round(normalized)}%`;
+}
+
+function buildLevelResultMetrics(
+  level: GameLevelConfig,
+  gameMetrics: AnyMiniGameMetrics
+): LevelResultMetricItem[] {
+  if (level.gameId === 'reaction') {
+    const items: LevelResultMetricItem[] = [];
+    const medianMs = getNumericField(gameMetrics, ['medianMs']);
+    const falseStarts = getNumericField(gameMetrics, ['falseStarts']);
+    if (medianMs !== null) {
+      items.push({
+        label: 'Медиана реакция',
+        value: formatMsAsSeconds(medianMs),
+        accent: '#34d399',
+      });
+    }
+    if (falseStarts !== null) {
+      items.push({
+        label: 'Фалстартове',
+        value: `${Math.round(falseStarts)}`,
+        accent: '#fbbf24',
+      });
+    }
+    return items;
+  }
+
+  if (level.gameId === 'memory') {
+    const accuracy = getNumericField(gameMetrics, ['accuracy']);
+    if (accuracy === null) return [];
+    return [
+      {
+        label: 'Accuracy',
+        value: formatRatioAsPercent(accuracy),
+        accent: '#38bdf8',
+      },
+    ];
+  }
+
+  if (level.gameId === 'number-hunt') {
+    const totalSeconds = getNumericField(gameMetrics, ['totalSeconds']);
+    if (totalSeconds === null) return [];
+    return [
+      {
+        label: 'Avarage Time',
+        value: `${totalSeconds.toFixed(2)} s`,
+        accent: '#34d399',
+      },
+    ];
+  }
+
+  if (level.gameId === 'stroop') {
+    const items: LevelResultMetricItem[] = [];
+    const accuracy = getNumericField(gameMetrics, ['accuracy']);
+    const avgAnswerMs = getNumericField(gameMetrics, ['avgAnswerMs']);
+    if (accuracy !== null) {
+      items.push({
+        label: 'Accuracy',
+        value: formatRatioAsPercent(accuracy),
+        accent: '#38bdf8',
+      });
+    }
+    if (avgAnswerMs !== null) {
+      items.push({
+        label: 'Avarage Time',
+        value: formatMsAsSeconds(avgAnswerMs),
+        accent: '#34d399',
+      });
+    }
+    return items;
+  }
+
+  // math-blitz
+  const items: LevelResultMetricItem[] = [];
+  const accuracy = getNumericField(gameMetrics, ['accuracy']);
+  const avgAnswerMs = getNumericField(gameMetrics, ['avgAnswerMs']);
+  if (accuracy !== null) {
+    items.push({
+      label: 'Accuracy',
+      value: formatRatioAsPercent(accuracy),
+      accent: '#38bdf8',
+    });
+  }
+  if (avgAnswerMs !== null) {
+    items.push({
+      label: 'Avarage Time',
+      value: formatMsAsSeconds(avgAnswerMs),
+      accent: '#34d399',
+    });
+  }
+  return items;
 }
 
 export function App() {
@@ -142,6 +263,7 @@ export function App() {
     setReportOpen(false);
     setHelpOpen(false);
     setSelectedLevelsGame(null);
+    setActiveLevel(null);
     setLevelSummary(null);
     setMetrics({});
     setView('welcome');
@@ -185,7 +307,7 @@ export function App() {
     [view, helpOpen, reportOpen, selectedLevelsGame]
   );
 
-  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
+  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => {});
 
   useEffect(() => {
     backHandlerRef.current = handleBackNavigation;
@@ -376,26 +498,18 @@ export function App() {
     'math-blitz': t.mathBlitzTitle,
   };
 
-  const mathMetrics =
-    levelSummary?.level.gameId === 'math-blitz'
-      ? (levelSummary.metrics as MathBlitzMetrics)
-      : null;
+  const activeLevelStarsInfo = useMemo(
+    () => (activeLevel ? getStarTargetsForLevel(activeLevel) : null),
+    [activeLevel]
+  );
 
-  const stroopMetrics =
-    levelSummary?.level.gameId === 'stroop'
-      ? (levelSummary.metrics as StroopMetrics)
-      : null;
-
-  const stroopAvgMs: number | null = (() => {
-    if (!stroopMetrics) return null;
-    if ('avgReactionMs' in stroopMetrics && typeof stroopMetrics.avgReactionMs === 'number') {
-      return stroopMetrics.avgReactionMs;
-    }
-    if ('avgAnswerMs' in stroopMetrics && typeof stroopMetrics.avgAnswerMs === 'number') {
-      return stroopMetrics.avgAnswerMs;
-    }
-    return null;
-  })();
+  const resultMetricsList = useMemo(
+    () =>
+      levelSummary
+        ? buildLevelResultMetrics(levelSummary.level, levelSummary.metrics)
+        : [],
+    [levelSummary]
+  );
 
   return (
     <div className="app-shell">
@@ -760,7 +874,42 @@ export function App() {
         )}
 
         {view === 'level-play' && activeLevel && (
-          <>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              flex: 1,
+            }}
+          >
+            {activeLevelStarsInfo && (
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: '6px',
+                  padding: '8px 10px',
+                  borderRadius: '12px',
+                  backgroundColor: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid rgba(148, 163, 184, 0.16)',
+                  fontSize: '0.76rem',
+                }}
+              >
+                <span>
+                  <strong style={{ color: '#fbbf24' }}>★</strong>{' '}
+                  {activeLevelStarsInfo.oneStar}
+                </span>
+                <span>
+                  <strong style={{ color: '#fbbf24' }}>★★</strong>{' '}
+                  {activeLevelStarsInfo.twoStars}
+                </span>
+                <span>
+                  <strong style={{ color: '#fbbf24' }}>★★★</strong>{' '}
+                  {activeLevelStarsInfo.threeStars}
+                </span>
+              </div>
+            )}
+
             {activeLevel.gameId === 'reaction' && (
               <ReactionGame
                 key={`lvl-${activeLevel.id}-${levelAttemptId}`}
@@ -807,7 +956,7 @@ export function App() {
                 totalRounds={activeLevel.params.rounds}
               />
             )}
-          </>
+          </div>
         )}
 
         {view === 'level-result' && levelSummary && (
@@ -862,7 +1011,7 @@ export function App() {
                 {'☆'.repeat(3 - levelSummary.earnedStars)}
               </div>
 
-              {mathMetrics && (
+              {resultMetricsList.length > 0 && (
                 <div
                   style={{
                     width: '100%',
@@ -875,56 +1024,14 @@ export function App() {
                     fontSize: '0.9rem',
                   }}
                 >
-                  <span>
-                    {t.levelAccuracy}:{' '}
-                    <strong style={{ color: '#38bdf8' }}>
-                      {Number.isFinite(mathMetrics.accuracy)
-                        ? `${Math.round(mathMetrics.accuracy * 100)}%`
-                        : '0%'}
-                    </strong>
-                  </span>
-                  <span>
-                    {t.levelAvgTime}:{' '}
-                    <strong style={{ color: '#34d399' }}>
-                      {Number.isFinite(mathMetrics.avgAnswerMs)
-                        ? `${(mathMetrics.avgAnswerMs / 1000).toFixed(2)} s`
-                        : '0.00 s'}
-                    </strong>
-                  </span>
-                </div>
-              )}
-
-              {stroopMetrics && (
-                <div
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    justifyContent: 'space-around',
-                    gap: '12px',
-                    padding: '10px 12px',
-                    borderRadius: '12px',
-                    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-                    fontSize: '0.9rem',
-                  }}
-                >
-                  <span>
-                    {t.levelAccuracy}:{' '}
-                    <strong style={{ color: '#38bdf8' }}>
-                      {Number.isFinite(stroopMetrics.accuracy)
-                        ? `${Math.round(stroopMetrics.accuracy * 100)}%`
-                        : '0%'}
-                    </strong>
-                  </span>
-                  {stroopAvgMs !== null && (
-                    <span>
-                      {t.levelAvgTime}:{' '}
-                      <strong style={{ color: '#34d399' }}>
-                        {Number.isFinite(stroopAvgMs)
-                          ? `${(stroopAvgMs / 1000).toFixed(2)} s`
-                          : '0.00 s'}
+                  {resultMetricsList.map((metricItem) => (
+                    <span key={metricItem.label}>
+                      {metricItem.label}:{' '}
+                      <strong style={{ color: metricItem.accent }}>
+                        {metricItem.value}
                       </strong>
                     </span>
-                  )}
+                  ))}
                 </div>
               )}
 
@@ -963,14 +1070,14 @@ export function App() {
               style={
                 levelSummary.bestStars >= 1 && nextLevelInGame
                   ? {
-                    background: 'rgba(30, 41, 59, 0.85)',
-                    border: '1px solid rgba(148, 163, 184, 0.25)',
-                    color: '#e2e8f0',
-                    borderRadius: '14px',
-                    padding: '13px 16px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }
+                      background: 'rgba(30, 41, 59, 0.85)',
+                      border: '1px solid rgba(148, 163, 184, 0.25)',
+                      color: '#e2e8f0',
+                      borderRadius: '14px',
+                      padding: '13px 16px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }
                   : undefined
               }
             >
