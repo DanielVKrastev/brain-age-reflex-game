@@ -136,6 +136,15 @@ export function App() {
     [view, activeLevel]
   );
 
+  // For Home button
+  const goToWelcome = useCallback(() => {
+    setReportOpen(false);
+    setHelpOpen(false);
+    setSelectedLevelsGame(null);
+    setMetrics({});
+    setView('welcome');
+  }, []);
+
   // Handle step-by-step back navigation across game views
   const handleBackNavigation = useCallback(
     (canGoBack = true) => {
@@ -161,15 +170,14 @@ export function App() {
         return;
       }
 
-      if (GAME_STAGES.includes(view as GameStage)) {
-        setView('levels-hub');
-        return;
-      }
-
       if (view === 'levels-hub' && selectedLevelsGame) {
         setSelectedLevelsGame(null);
         return;
       }
+
+      // За GAME_STAGES и останалите екрани -> директно към welcome
+      setMetrics({});
+      setView('welcome');
 
       setMetrics({});
       setView('welcome');
@@ -178,9 +186,9 @@ export function App() {
   );
 
   const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
-  backHandlerRef.current = handleBackNavigation;
 
   useEffect(() => {
+    backHandlerRef.current = handleBackNavigation;
     if (!Capacitor.isNativePlatform()) return;
 
     let cancelled = false;
@@ -211,7 +219,7 @@ export function App() {
         void listenerHandle.remove();
       }
     };
-  }, []);
+  }, [handleBackNavigation]);
 
   const handleLocaleChange = (nextLocale: AppLocale) => {
     setLocale(nextLocale);
@@ -464,7 +472,7 @@ export function App() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => handleBackNavigation(true)}
+                  onClick={() => goToWelcome()}
                   style={{
                     background: 'transparent',
                     border: '1px solid rgba(148, 163, 184, 0.2)',
