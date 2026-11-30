@@ -52,6 +52,12 @@ import {
 } from './utils/levelsStorage';
 import { loadSavedLocale, saveLocale } from './utils/localeStorage';
 import { calculateSessionResult } from './utils/scoring';
+import {
+  getDailyChallengeLevels,
+  loadDailyChallengeRecord,
+  recordDailyLevelResult,
+  type DailyChallengeRecord,
+} from './utils/dailyChallenge';
 
 const SUPPORT_EMAIL =
   (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() ||
@@ -255,6 +261,11 @@ export function App() {
   const [levelSummary, setLevelSummary] =
     useState<CompletedLevelSummary | null>(null);
 
+  const [dailyRecord, setDailyRecord] = useState<DailyChallengeRecord>(() =>
+    loadDailyChallengeRecord()
+  );
+  const [isDailySession, setIsDailySession] = useState(false);
+
   const t = useMemo(() => getTranslations(locale), [locale]);
   const rt = useMemo(() => getIssueReportTranslations(locale), [locale]);
   const helpContext = useMemo(
@@ -262,10 +273,10 @@ export function App() {
     [view, activeLevel]
   );
 
-  // For Home button
   const goToWelcome = useCallback(() => {
     setReportOpen(false);
     setHelpOpen(false);
+    setIsDailySession(false);
     setSelectedLevelsGame(null);
     setActiveLevel(null);
     setLevelSummary(null);
@@ -273,7 +284,6 @@ export function App() {
     setView('welcome');
   }, []);
 
-  // Handle step-by-step back navigation across game views
   const handleBackNavigation = useCallback(
     (canGoBack = true) => {
       if (reportOpen) {
@@ -295,6 +305,12 @@ export function App() {
 
       if (view === 'level-play' || view === 'level-result') {
         setLevelSummary(null);
+        if (isDailySession) {
+          setIsDailySession(false);
+          setActiveLevel(null);
+          setView('welcome');
+          return;
+        }
         setView('levels-hub');
         return;
       }
@@ -304,11 +320,11 @@ export function App() {
         return;
       }
 
-      // For GAME_STAGES and the other screens -> go directly to welcome
+      setIsDailySession(false);
       setMetrics({});
       setView('welcome');
     },
-    [view, helpOpen, reportOpen, selectedLevelsGame]
+    [view, helpOpen, reportOpen, selectedLevelsGame, isDailySession]
   );
 
   const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
@@ -320,7 +336,6 @@ export function App() {
     let cancelled = false;
     let listenerHandle: { remove: () => Promise<void> } | undefined;
 
-    // Register hardware back listener once and invoke the latest handler
     const registerBackListener = async () => {
       const handle = await CapacitorApp.addListener(
         'backButton',
@@ -356,6 +371,7 @@ export function App() {
   const startNewSession = () => {
     setHelpOpen(false);
     setReportOpen(false);
+    setIsDailySession(false);
     setActiveLevel(null);
     setLevelSummary(null);
     setMetrics({});
@@ -412,13 +428,15 @@ export function App() {
   const openLevelsHub = (gameId: MiniGameId | null = null) => {
     setHelpOpen(false);
     setReportOpen(false);
+    setIsDailySession(false);
     setSelectedLevelsGame(gameId);
     setView('levels-hub');
   };
 
-  const startLevel = (level: GameLevelConfig) => {
+  const startLevel = (level: GameLevelConfig, dailyMode = false) => {
     setHelpOpen(false);
     setReportOpen(false);
+    setIsDailySession(dailyMode);
     setSelectedLevelsGame(level.gameId);
     setActiveLevel(level);
     setLevelSummary(null);
@@ -437,6 +455,13 @@ export function App() {
     );
 
     setLevelsProgress(updatedProgress);
+
+    if (isDailySession) {
+      setDailyRecord((prev) =>
+        recordDailyLevelResult(prev, activeLevel.id, earnedStars)
+      );
+    }
+
     setLevelSummary({
       level: activeLevel,
       earnedStars,
@@ -455,6 +480,62 @@ export function App() {
       ) ?? null
     );
   }, [levelSummary]);
+
+  // --- Stream: Daily Challenge ---
+  const dailyLevels = useMemo(
+    () => getDailyChallengeLevels(dailyRecord.dateKey),
+    [dailyRecord.dateKey]
+  );
+
+  const dailyProgressSummary = useMemo(() => {
+    const maxStars = dailyLevels.length * 3;
+    const earnedStars = dailyLevels.reduce(
+      (sum, lvl) => sum + (dailyRecord.earnedStarsByLevelId[lvl.id] ?? 0),
+      0
+    );
+    const completedCount = dailyLevels.filter(
+      (lvl) => (dailyRecord.earnedStarsByLevelId[lvl.id] ?? 0) >= 1
+    ).length;
+    const nextUnfinishedLevel =
+      dailyLevels.find(
+        (lvl) => (dailyRecord.earnedStarsByLevelId[lvl.id] ?? 0) < 1
+      ) ??
+      dailyLevels[0] ??
+      null;
+
+    return {
+      earnedStars,
+      maxStars,
+      completedCount,
+      totalCount: dailyLevels.length,
+      nextUnfinishedLevel,
+    };
+  }, [dailyLevels, dailyRecord.earnedStarsByLevelId]);
+
+  const handleStartDailyChallenge = () => {
+    const target = dailyProgressSummary.nextUnfinishedLevel;
+    if (!target) return;
+    startLevel(target, true);
+  };
+
+  const nextDailyLevelAfterCurrent: GameLevelConfig | null = useMemo(() => {
+    if (!isDailySession || !activeLevel) return null;
+    const currentIdx = dailyLevels.findIndex((lvl) => lvl.id === activeLevel.id);
+    if (currentIdx === -1) return null;
+
+    const afterCurrent = dailyLevels
+      .slice(currentIdx + 1)
+      .find((lvl) => (dailyRecord.earnedStarsByLevelId[lvl.id] ?? 0) < 1);
+    if (afterCurrent) return afterCurrent;
+
+    return (
+      dailyLevels.find(
+        (lvl) =>
+          lvl.id !== activeLevel.id &&
+          (dailyRecord.earnedStarsByLevelId[lvl.id] ?? 0) < 1
+      ) ?? null
+    );
+  }, [isDailySession, activeLevel, dailyLevels, dailyRecord.earnedStarsByLevelId]);
 
   const handleClearHistory = () => {
     clearSessionHistory();
@@ -547,41 +628,65 @@ export function App() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: '8px',
+              gap: '6px',
             }}
           >
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '6px',
+                minWidth: 0,
               }}
             >
-              <div
+              <span
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  minWidth: 0,
+                  fontWeight: 800,
+                  letterSpacing: '-0.02em',
+                  fontSize: 'clamp(0.92rem, 3.8vw, 1.05rem)',
+                  whiteSpace: 'nowrap',
                 }}
               >
-                <span
-                  style={{
-                    fontWeight: 800,
-                    letterSpacing: '-0.02em',
-                    fontSize: 'clamp(0.92rem, 3.8vw, 1.05rem)',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {t.appTitle}
-                </span>
-
-
-              </div>
+                {t.appTitle}
+              </span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                flexShrink: 0,
+              }}
+            >
+              <button
+                type="button"
+                onClick={handleStartDailyChallenge}
+                title="Daily streak"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  height: '26px',
+                  padding: '0 7px',
+                  borderRadius: '999px',
+                  border: dailyRecord.completedToday
+                    ? '1px solid rgba(251, 146, 60, 0.45)'
+                    : '1px solid rgba(148, 163, 184, 0.22)',
+                  backgroundColor: dailyRecord.completedToday
+                    ? 'rgba(251, 146, 60, 0.14)'
+                    : 'rgba(148, 163, 184, 0.08)',
+                  color: dailyRecord.completedToday ? '#fb923c' : '#cbd5e1',
+                  fontSize: '0.74rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>🔥</span>
+                <span>{dailyRecord.currentStreak}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => openLevelsHub(null)}
@@ -589,16 +694,16 @@ export function App() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '3px',
-                  padding: '4px 7px',
+                  height: '26px',
+                  padding: '0 7px',
                   borderRadius: '999px',
                   border: '1px solid rgba(251, 191, 36, 0.35)',
                   backgroundColor: 'rgba(251, 191, 36, 0.12)',
                   color: '#fbbf24',
-                  fontSize: '0.75rem',
+                  fontSize: '0.74rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
-                  flexShrink: 0,
                 }}
               >
                 <span>★</span>
@@ -613,13 +718,13 @@ export function App() {
                 aria-label={rt.reportIssueButton}
                 title={rt.reportIssueButton}
                 style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '10px',
-                  border: '1px solid rgba(148, 163, 184, 0.25)',
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '9px',
+                  border: '1px solid rgba(148, 163, 184, 0.22)',
                   backgroundColor: '#172033',
                   color: '#fbbf24',
-                  fontSize: '0.85rem',
+                  fontSize: '0.82rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                 }}
@@ -633,13 +738,13 @@ export function App() {
                 aria-label={t.helpButtonLabel}
                 title={t.helpButtonLabel}
                 style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '10px',
-                  border: '1px solid rgba(148, 163, 184, 0.25)',
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '9px',
+                  border: '1px solid rgba(148, 163, 184, 0.22)',
                   backgroundColor: '#172033',
                   color: '#38bdf8',
-                  fontSize: '0.9rem',
+                  fontSize: '0.86rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                 }}
@@ -654,21 +759,19 @@ export function App() {
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    height: '32px',
-                    padding: '0 8px',
-                    borderRadius: '10px',
-                    border: '1px solid rgba(148, 163, 184, 0.25)',
+                    height: '28px',
+                    padding: '0 7px',
+                    borderRadius: '9px',
+                    border: '1px solid rgba(148, 163, 184, 0.22)',
                     backgroundColor: '#172033',
                     color: '#e2e8f0',
-                    fontSize: '0.78rem',
+                    fontSize: '0.75rem',
                     fontWeight: 700,
-                    gap: '3px',
-                    flexShrink: 0,
+                    gap: '2px',
                   }}
                 >
                   <span>{locale.toUpperCase()}</span>
-                  <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>▾</span>
-
+                  <span style={{ fontSize: '0.62rem', color: '#94a3b8' }}>▾</span>
                   <select
                     aria-label="Language"
                     value={locale}
@@ -690,28 +793,28 @@ export function App() {
                   </select>
                 </div>
               ) : (
+                /* съществуващият SVG бутон за начало */
                 <button
                   type="button"
                   onClick={() => goToWelcome()}
                   title={t.homeButton}
                   aria-label={t.homeButton}
                   style={{
-                    width: '32px',
-                    height: '32px',
+                    width: '28px',
+                    height: '28px',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     background: '#172033',
-                    border: '1px solid rgba(148, 163, 184, 0.25)',
+                    border: '1px solid rgba(148, 163, 184, 0.22)',
                     color: '#cbd5e1',
-                    borderRadius: '10px',
+                    borderRadius: '9px',
                     cursor: 'pointer',
-                    flexShrink: 0,
                   }}
                 >
                   <svg
-                    width="16"
-                    height="16"
+                    width="15"
+                    height="15"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -764,7 +867,10 @@ export function App() {
                 fontWeight: 700,
               }}
             >
-              <span>{gameTitleById[activeLevel.gameId]}</span>
+              <span>
+                {isDailySession ? '⚡ ' : ''}
+                {gameTitleById[activeLevel.gameId]}
+              </span>
               <span>
                 {formatText(t.levelLabel, { level: activeLevel.levelNumber })}
               </span>
@@ -777,81 +883,120 @@ export function App() {
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '14px',
               flex: 1,
-              justifyContent: 'center',
             }}
           >
+            {/* Middle block (vertically centered): introduction + buttons + history */}
             <div
-              className="card"
-              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                margin: 'auto 0',
+              }}
             >
-              <span
-                style={{ color: '#38bdf8', fontWeight: 700, fontSize: '0.85rem' }}
-              >
-                {t.badgeFiveGames}
-              </span>
-              <h1 style={{ margin: 0, fontSize: '1.75rem', lineHeight: 1.15 }}>
-                {t.heroHeading}
-              </h1>
-              <p
-                style={{
-                  margin: 0,
-                  color: '#94a3b8',
-                  lineHeight: 1.5,
-                  fontSize: '0.94rem',
-                }}
-              >
-                {t.heroDescription}
-              </p>
-            </div>
-
-            {history.length > 0 && bestBrainAge !== null && (
               <div
                 className="card"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '10px',
-                  padding: '12px 14px',
+                  gap: '8px',
+                  padding: '13px 15px',
                 }}
               >
-                <div
+                <span
+                  style={{ color: '#38bdf8', fontWeight: 700, fontSize: '0.78rem' }}
+                >
+                  {t.badgeFiveGames}
+                </span>
+                <h1 style={{ margin: 0, fontSize: '1.55rem', lineHeight: 1.15 }}>
+                  {t.heroHeading}
+                </h1>
+                <p
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
+                    margin: 0,
+                    color: '#94a3b8',
+                    lineHeight: 1.45,
+                    fontSize: '0.88rem',
                   }}
                 >
-                  <span style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
-                    {t.bestRecord}:{' '}
-                    <strong style={{ color: '#34d399' }}>
-                      {bestBrainAge} {t.yearsShort}
-                    </strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleClearHistory}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#64748b',
-                      fontSize: '0.75rem',
-                      cursor: 'pointer',
-                      padding: 0,
-                    }}
-                  >
-                    {t.clearHistory}
-                  </button>
-                </div>
+                  {t.heroDescription}
+                </p>
+              </div>
 
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  marginBottom: '6px',
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={startNewSession}
+                >
+                  {t.startTest}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openLevelsHub(null)}
+                  style={{
+                    background: 'rgba(30, 41, 59, 0.85)',
+                    border: '1px solid rgba(56, 189, 248, 0.35)',
+                    color: '#e2e8f0',
+                    borderRadius: '14px',
+                    padding: '11px 14px',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {t.levelsModeButton}
+                </button>
+              </div>
+
+              {history.length > 0 && bestBrainAge !== null && (
                 <div
+                  className="card"
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '6px',
+                    padding: '10px 12px',
                   }}
                 >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                      {t.bestRecord}:{' '}
+                      <strong style={{ color: '#34d399' }}>
+                        {bestBrainAge} {t.yearsShort}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleClearHistory}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        color: '#64748b',
+                        fontSize: '0.72rem',
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      {t.clearHistory}
+                    </button>
+                  </div>
+
                   {history.slice(0, 3).map((item) => (
                     <div
                       key={item.id}
@@ -859,8 +1004,8 @@ export function App() {
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        fontSize: '0.84rem',
-                        paddingTop: '6px',
+                        fontSize: '0.8rem',
+                        paddingTop: '5px',
                         borderTop: '1px solid rgba(148, 163, 184, 0.12)',
                       }}
                     >
@@ -878,33 +1023,155 @@ export function App() {
                     </div>
                   ))}
                 </div>
+              )}
+            </div>
+
+            {/* At the very bottom: just the daily challenge */}
+            {dailyLevels.length > 0 && (
+              <div
+                className="card"
+                style={{
+                  marginTop: 'auto',
+                  padding: '12px 14px',
+                  border: dailyRecord.completedToday
+                    ? '1px solid rgba(52, 211, 153, 0.35)'
+                    : '1px solid rgba(251, 146, 60, 0.3)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                >
+                  <div
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <span
+                      style={{
+                        fontWeight: 800,
+                        fontSize: '0.9rem',
+                        color: '#f8fafc',
+                      }}
+                    >
+                      {t.dailyChallengeTitle}
+                    </span>
+                    <span
+                      title={t.dailyStreakTitle}
+                      style={{
+                        fontSize: '0.74rem',
+                        fontWeight: 800,
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        backgroundColor: 'rgba(251, 146, 60, 0.15)',
+                        color: '#fb923c',
+                      }}
+                    >
+                      🔥 {dailyRecord.currentStreak}
+                    </span>
+                  </div>
+
+                  <span
+                    style={{
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      color: '#fbbf24',
+                    }}
+                  >
+                    ★ {dailyProgressSummary.earnedStars}/
+                    {dailyProgressSummary.maxStars}
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: `repeat(${dailyLevels.length}, minmax(0, 1fr))`,
+                    gap: '6px',
+                  }}
+                >
+                  {dailyLevels.map((lvl, idx) => {
+                    const stars = dailyRecord.earnedStarsByLevelId[lvl.id] ?? 0;
+                    const passed = stars >= 1;
+                    return (
+                      <div
+                        key={lvl.id}
+                        style={{
+                          padding: '7px 8px',
+                          borderRadius: '10px',
+                          backgroundColor: passed
+                            ? 'rgba(52, 211, 153, 0.1)'
+                            : 'rgba(15, 23, 42, 0.65)',
+                          border: passed
+                            ? '1px solid rgba(52, 211, 153, 0.3)'
+                            : '1px solid rgba(148, 163, 184, 0.16)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px',
+                          minWidth: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            color: '#cbd5e1',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}
+                        >
+                          {idx + 1}. {gameTitleById[lvl.gameId]}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            color: passed ? '#34d399' : '#94a3b8',
+                          }}
+                        >
+                          {passed
+                            ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`
+                            : formatText(t.dailyLevelShort, { level: lvl.levelNumber })}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleStartDailyChallenge}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: '11px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    fontWeight: 800,
+                    fontSize: '0.84rem',
+                    backgroundColor: dailyRecord.completedToday
+                      ? '#10b981'
+                      : '#f97316',
+                    color: '#081018',
+                  }}
+                >
+                  {dailyRecord.completedToday
+                    ? t.dailyCompletedCta
+                    : dailyProgressSummary.completedCount > 0
+                      ? formatText(t.dailyContinueCta, {
+                        completed: dailyProgressSummary.completedCount,
+                        total: dailyProgressSummary.totalCount,
+                      })
+                      : t.dailyStartCta}
+                </button>
               </div>
             )}
-
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={startNewSession}
-            >
-              {t.startTest}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openLevelsHub(null)}
-              style={{
-                background: 'rgba(30, 41, 59, 0.85)',
-                border: '1px solid rgba(56, 189, 248, 0.35)',
-                color: '#e2e8f0',
-                borderRadius: '14px',
-                padding: '13px 16px',
-                fontSize: '0.96rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              {t.levelsModeButton}
-            </button>
           </section>
         )}
 
@@ -966,7 +1233,7 @@ export function App() {
             progress={levelsProgress}
             initialGameId={selectedLevelsGame}
             onSelectGame={setSelectedLevelsGame}
-            onSelectLevel={startLevel}
+            onSelectLevel={(lvl) => startLevel(lvl, false)}
             onBackHome={() => {
               setSelectedLevelsGame(null);
               setMetrics({});
@@ -1046,7 +1313,6 @@ export function App() {
                 onComplete={handleLevelComplete}
                 locale={locale}
                 totalRounds={activeLevel.params.rounds}
-                conflictRatio={activeLevel.params.conflictRatio}
               />
             )}
 
@@ -1063,6 +1329,7 @@ export function App() {
 
         {view === 'level-result' && levelSummary && (
           <section
+            className="card"
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -1071,182 +1338,214 @@ export function App() {
               justifyContent: 'center',
             }}
           >
-            {completedLevelStarsInfo && (
+            <div style={{ textAlign: 'center' }}>
               <div
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '6px',
-                  padding: '8px 10px',
-                  borderRadius: '12px',
-                  backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                  border: '1px solid rgba(148, 163, 184, 0.16)',
-                  fontSize: '0.76rem',
-                }}
-              >
-                <span>
-                  <strong style={{ color: '#fbbf24' }}>★</strong>{' '}
-                  {completedLevelStarsInfo.oneStar}
-                </span>
-                <span>
-                  <strong style={{ color: '#fbbf24' }}>★★</strong>{' '}
-                  {completedLevelStarsInfo.twoStars}
-                </span>
-                <span>
-                  <strong style={{ color: '#fbbf24' }}>★★★</strong>{' '}
-                  {completedLevelStarsInfo.threeStars}
-                </span>
-              </div>
-            )}
-
-            <div
-              className="card"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-                gap: '12px',
-                padding: '22px 18px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '0.85rem',
+                  fontSize: '0.82rem',
                   fontWeight: 700,
                   color: '#38bdf8',
+                  marginBottom: '4px',
                 }}
               >
                 {gameTitleById[levelSummary.level.gameId]} •{' '}
                 {formatText(t.levelLabel, {
                   level: levelSummary.level.levelNumber,
                 })}
-              </span>
-
-              <h2 style={{ margin: 0, fontSize: '1.45rem' }}>
-                {levelSummary.earnedStars >= 1
-                  ? t.levelCompletedTitle
-                  : t.levelFailedTitle}
-              </h2>
+              </div>
 
               <div
                 style={{
-                  fontSize: '2.2rem',
-                  letterSpacing: '0.14em',
+                  fontSize: '1.8rem',
+                  letterSpacing: '4px',
                   color: '#fbbf24',
-                  fontWeight: 800,
                 }}
               >
                 {'★'.repeat(levelSummary.earnedStars)}
                 {'☆'.repeat(3 - levelSummary.earnedStars)}
               </div>
 
-              {resultMetricsList.length > 0 && (
-                <div
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    justifyContent: 'space-around',
-                    gap: '12px',
-                    padding: '10px 12px',
-                    borderRadius: '12px',
-                    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-                    fontSize: '0.9rem',
-                  }}
-                >
-                  {resultMetricsList.map((metricItem) => (
-                    <span key={metricItem.label}>
-                      {metricItem.label}:{' '}
-                      <strong style={{ color: metricItem.accent }}>
-                        {metricItem.value}
-                      </strong>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {levelSummary.earnedStars === 0 && (
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: '0.86rem',
-                    color: '#94a3b8',
-                    lineHeight: 1.4,
-                  }}
-                >
-                  {t.levelEarnStarHint}
-                </p>
-              )}
+              <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                {formatText(t.levelBestStars, {
+                  best: levelSummary.bestStars,
+                })}
+              </div>
             </div>
 
-            {levelSummary.bestStars >= 1 && nextLevelInGame && (
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => startLevel(nextLevelInGame)}
+            {isDailySession && (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  backgroundColor: dailyRecord.completedToday
+                    ? 'rgba(52, 211, 153, 0.12)'
+                    : 'rgba(251, 146, 60, 0.1)',
+                  border: dailyRecord.completedToday
+                    ? '1px solid rgba(52, 211, 153, 0.35)'
+                    : '1px solid rgba(251, 146, 60, 0.3)',
+                  fontSize: '0.82rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
               >
-                {t.levelNextButton}
-              </button>
+                <span>
+                  {dailyRecord.completedToday
+                    ? t.dailyCompletedBanner
+                    : formatText(t.dailyProgressLabel, {
+                      completed: dailyProgressSummary.completedCount,
+                      total: dailyProgressSummary.totalCount,
+                    })}
+                </span>
+                <strong style={{ color: '#fb923c' }}>
+                  🔥 {dailyRecord.currentStreak}
+                </strong>
+              </div>
             )}
 
-            <button
-              type="button"
-              className={
-                levelSummary.bestStars >= 1 && nextLevelInGame
-                  ? undefined
-                  : 'btn-primary'
-              }
-              onClick={() => startLevel(levelSummary.level)}
-              style={
-                levelSummary.bestStars >= 1 && nextLevelInGame
-                  ? {
-                    background: 'rgba(30, 41, 59, 0.85)',
-                    border: '1px solid rgba(148, 163, 184, 0.25)',
-                    color: '#e2e8f0',
-                    borderRadius: '14px',
-                    padding: '13px 16px',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }
-                  : undefined
-              }
-            >
-              {t.levelRetryButton}
-            </button>
+            {resultMetricsList.length > 0 && (
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${resultMetricsList.length}, minmax(0, 1fr))`,
+                  gap: '8px',
+                }}
+              >
+                {resultMetricsList.map((m) => (
+                  <div
+                    key={m.label}
+                    style={{
+                      padding: '10px',
+                      borderRadius: '12px',
+                      backgroundColor: 'rgba(15, 23, 42, 0.65)',
+                      border: '1px solid rgba(148, 163, 184, 0.16)',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                      {m.label}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '1.05rem',
+                        fontWeight: 800,
+                        color: m.accent,
+                      }}
+                    >
+                      {m.value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
-            <button
-              type="button"
-              onClick={() => openLevelsHub(levelSummary.level.gameId)}
+            {completedLevelStarsInfo && (
+              <div
+                style={{
+                  fontSize: '0.75rem',
+                  color: '#94a3b8',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '3px',
+                }}
+              >
+                <span>★ {completedLevelStarsInfo.oneStar}</span>
+                <span>★★ {completedLevelStarsInfo.twoStars}</span>
+                <span>★★★ {completedLevelStarsInfo.threeStars}</span>
+              </div>
+            )}
+
+            <div
               style={{
-                background: 'transparent',
-                border: '1px solid rgba(148, 163, 184, 0.2)',
-                color: '#cbd5e1',
-                borderRadius: '14px',
-                padding: '12px',
-                fontWeight: 600,
-                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+                marginTop: '4px',
               }}
             >
-              {t.levelBackToListButton}
-            </button>
+              {isDailySession && nextDailyLevelAfterCurrent && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => startLevel(nextDailyLevelAfterCurrent, true)}
+                >
+                  {formatText(t.dailyNextLevelCta, {
+                    game: gameTitleById[nextDailyLevelAfterCurrent.gameId],
+                  })}
+                </button>
+              )}
+
+              {!isDailySession && nextLevelInGame && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => startLevel(nextLevelInGame, false)}
+                >
+                  {formatText(t.nextLevelCta, {
+                    level: nextLevelInGame.levelNumber,
+                  })}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  startLevel(levelSummary.level, isDailySession)
+                }
+                style={{
+                  background: 'rgba(30, 41, 59, 0.85)',
+                  border: '1px solid rgba(148, 163, 184, 0.25)',
+                  color: '#e2e8f0',
+                  borderRadius: '12px',
+                  padding: '11px 14px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {t.playAgain ?? 'Играй отново'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isDailySession) {
+                    goToWelcome();
+                  } else {
+                    openLevelsHub(levelSummary.level.gameId);
+                  }
+                }}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid rgba(148, 163, 184, 0.18)',
+                  color: '#94a3b8',
+                  borderRadius: '12px',
+                  padding: '10px 14px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {isDailySession
+                  ? t.homeButton
+                  : (t.backToLevels)}
+              </button>
+            </div>
           </section>
         )}
 
+        <HelpModal
+          open={helpOpen}
+          onClose={() => setHelpOpen(false)}
+          context={helpContext}
+          locale={locale}
+        />
+
         <ReportIssueModal
           open={reportOpen}
+          onClose={() => setReportOpen(false)}
           locale={locale}
           view={view}
           selectedGame={selectedLevelsGame}
           activeLevel={activeLevel}
           supportEmail={SUPPORT_EMAIL}
-          onClose={() => setReportOpen(false)}
-        />
-
-        <HelpModal
-          open={helpOpen}
-          locale={locale}
-          context={helpContext}
-          onClose={() => setHelpOpen(false)}
         />
       </main>
     </div>

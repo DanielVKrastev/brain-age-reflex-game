@@ -115,6 +115,21 @@ export interface TranslationDictionary {
     levelAvgTime: string;
     levelMedianReaction: string;
     levelError: string;
+    levelBestStars: string;
+    nextLevelCta: string;
+    backToLevels: string;
+
+
+    // Daily challenge
+    dailyChallengeTitle: string;
+    dailyStreakTitle: string;
+    dailyStartCta: string;
+    dailyContinueCta: string;
+    dailyCompletedCta: string;
+    dailyCompletedBanner: string;
+    dailyProgressLabel: string;
+    dailyNextLevelCta: string;
+    dailyLevelShort: string;
 }
 
 export const SUPPORTED_LOCALES: Array<{ code: AppLocale; label: string }> = [
@@ -251,6 +266,19 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         levelAvgTime: 'Средно време',
         levelError: 'Грешка',
         levelMedianReaction: 'Средно време за реакция',
+        levelBestStars: 'Рекорд за нивото: {best}/3 ★',
+        nextLevelCta: 'Следващо ниво ({level})',
+        backToLevels: 'Към нивата',
+
+        dailyChallengeTitle: 'Дневно предизвикателство',
+        dailyStreakTitle: 'Дневна поредица',
+        dailyStartCta: 'Започни предизвикателството',
+        dailyContinueCta: 'Продължи ({completed}/{total})',
+        dailyCompletedCta: 'Завършено ✓ (Играй пак)',
+        dailyCompletedBanner: 'Дневното предизвикателство е завършено!',
+        dailyProgressLabel: 'Дневен прогрес: {completed}/{total}',
+        dailyNextLevelCta: 'Следващо дневно ниво ({game})',
+        dailyLevelShort: 'Н{level}',
     },
     en: {
         appTitle: 'Brain Age & Reflex',
@@ -355,7 +383,7 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
             'The word says "BLUE", but the ink color is red — the correct answer is RED.',
         helpMathBlitzBody:
             'Solve short +, - and × problems as quickly and accurately as possible by selecting the right option.',
-            levelsModeButton: 'Game Levels',
+        levelsModeButton: 'Game Levels',
         levelsHubTitle: 'Levels by Game',
         levelsHubSubtitle:
             'Pick a mini-game and unlock higher levels by earning stars.',
@@ -372,6 +400,19 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         levelAvgTime: 'Avarage time',
         levelError: 'Failed',
         levelMedianReaction: 'Average response time',
+        levelBestStars: 'Record for the level: {best}/3 ★',
+        nextLevelCta: 'Next level ({level})',
+        backToLevels: 'To the levels',
+
+        dailyChallengeTitle: 'Daily Challenge',
+        dailyStreakTitle: 'Daily streak',
+        dailyStartCta: 'Start challenge',
+        dailyContinueCta: 'Continue ({completed}/{total})',
+        dailyCompletedCta: 'Completed ✓ · Play again',
+        dailyCompletedBanner: 'Daily challenge completed!',
+        dailyProgressLabel: 'Daily progress: {completed}/{total}',
+        dailyNextLevelCta: 'Next daily level ({game})',
+        dailyLevelShort: 'L{level}',
     },
     de: {
         appTitle: 'Brain Age & Reflex',
@@ -988,219 +1029,219 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
 };
 
 export interface IssueReportTranslations {
-  reportIssueButton: string;
-  reportIssueTitle: string;
-  reportIssueDescriptionPlaceholder: string;
-  reportIssueNoDescription: string;
-  reportIssueCopyButton: string;
-  reportIssueCopiedButton: string;
-  reportIssueEmailButton: string;
-  reportIssueCloseButton: string;
-  reportIssueHeader: string;
-  reportIssueMetaLocale: string;
-  reportIssueMetaPlatform: string;
-  reportIssueMetaView: string;
-  reportIssueMetaContext: string;
-  reportIssueMetaTimestamp: string;
-  reportIssueDescriptionLabel: string;
-  reportIssueLevelFormat: string;
-  reportIssueNone: string;
+    reportIssueButton: string;
+    reportIssueTitle: string;
+    reportIssueDescriptionPlaceholder: string;
+    reportIssueNoDescription: string;
+    reportIssueCopyButton: string;
+    reportIssueCopiedButton: string;
+    reportIssueEmailButton: string;
+    reportIssueCloseButton: string;
+    reportIssueHeader: string;
+    reportIssueMetaLocale: string;
+    reportIssueMetaPlatform: string;
+    reportIssueMetaView: string;
+    reportIssueMetaContext: string;
+    reportIssueMetaTimestamp: string;
+    reportIssueDescriptionLabel: string;
+    reportIssueLevelFormat: string;
+    reportIssueNone: string;
 }
 
 const ISSUE_REPORT_TRANSLATIONS: Record<'bg' | 'en', IssueReportTranslations> = {
-  bg: {
-    reportIssueButton: 'Сигнал за проблем',
-    reportIssueTitle: 'Сигнал за проблем',
-    reportIssueDescriptionPlaceholder:
-      'Опиши накратко какво се случи и на кой екран беше...',
-    reportIssueNoDescription: '(няма въведено описание)',
-    reportIssueCopyButton: 'Копирай сигнала',
-    reportIssueCopiedButton: 'Копирано ✓',
-    reportIssueEmailButton: 'Изпрати по имейл',
-    reportIssueCloseButton: 'Затвори',
-    reportIssueHeader: '--- Brain Age Сигнал за проблем ---',
-    reportIssueMetaLocale: 'Език',
-    reportIssueMetaPlatform: 'Платформа',
-    reportIssueMetaView: 'Екран',
-    reportIssueMetaContext: 'Игра / Ниво',
-    reportIssueMetaTimestamp: 'Време',
-    reportIssueDescriptionLabel: 'Описание',
-    reportIssueLevelFormat: '{game} (ниво {level})',
-    reportIssueNone: 'няма',
-  },
-  en: {
-    reportIssueButton: 'Report issue',
-    reportIssueTitle: 'Report an Issue',
-    reportIssueDescriptionPlaceholder:
-      'Briefly describe what happened and which screen you were on...',
-    reportIssueNoDescription: '(no description provided)',
-    reportIssueCopyButton: 'Copy report',
-    reportIssueCopiedButton: 'Copied ✓',
-    reportIssueEmailButton: 'Send via email',
-    reportIssueCloseButton: 'Close',
-    reportIssueHeader: '--- Brain Age Bug Report ---',
-    reportIssueMetaLocale: 'Locale',
-    reportIssueMetaPlatform: 'Platform',
-    reportIssueMetaView: 'View',
-    reportIssueMetaContext: 'Game / Level',
-    reportIssueMetaTimestamp: 'Timestamp',
-    reportIssueDescriptionLabel: 'Description',
-    reportIssueLevelFormat: '{game} (level {level})',
-    reportIssueNone: 'none',
-  },
+    bg: {
+        reportIssueButton: 'Сигнал за проблем',
+        reportIssueTitle: 'Сигнал за проблем',
+        reportIssueDescriptionPlaceholder:
+            'Опиши накратко какво се случи и на кой екран беше...',
+        reportIssueNoDescription: '(няма въведено описание)',
+        reportIssueCopyButton: 'Копирай сигнала',
+        reportIssueCopiedButton: 'Копирано ✓',
+        reportIssueEmailButton: 'Изпрати по имейл',
+        reportIssueCloseButton: 'Затвори',
+        reportIssueHeader: '--- Brain Age Сигнал за проблем ---',
+        reportIssueMetaLocale: 'Език',
+        reportIssueMetaPlatform: 'Платформа',
+        reportIssueMetaView: 'Екран',
+        reportIssueMetaContext: 'Игра / Ниво',
+        reportIssueMetaTimestamp: 'Време',
+        reportIssueDescriptionLabel: 'Описание',
+        reportIssueLevelFormat: '{game} (ниво {level})',
+        reportIssueNone: 'няма',
+    },
+    en: {
+        reportIssueButton: 'Report issue',
+        reportIssueTitle: 'Report an Issue',
+        reportIssueDescriptionPlaceholder:
+            'Briefly describe what happened and which screen you were on...',
+        reportIssueNoDescription: '(no description provided)',
+        reportIssueCopyButton: 'Copy report',
+        reportIssueCopiedButton: 'Copied ✓',
+        reportIssueEmailButton: 'Send via email',
+        reportIssueCloseButton: 'Close',
+        reportIssueHeader: '--- Brain Age Bug Report ---',
+        reportIssueMetaLocale: 'Locale',
+        reportIssueMetaPlatform: 'Platform',
+        reportIssueMetaView: 'View',
+        reportIssueMetaContext: 'Game / Level',
+        reportIssueMetaTimestamp: 'Timestamp',
+        reportIssueDescriptionLabel: 'Description',
+        reportIssueLevelFormat: '{game} (level {level})',
+        reportIssueNone: 'none',
+    },
 };
 
 export interface ShareCardTierInfo {
-  code: string;
-  label: string;
-  accentColor: string;
-  badgeBg: string;
+    code: string;
+    label: string;
+    accentColor: string;
+    badgeBg: string;
 }
 
 export interface ShareCardTranslations {
-  shareCardButton: string;
-  shareCardModalTitle: string;
-  shareCardCloseButton: string;
-  shareCardBrand: string;
-  shareCardHeading: string;
-  shareCardAgeSuffix: string;
-  shareCardOverallScore: string;
-  shareCardRankLabel: string;
-  shareCardTierApex: string;
-  shareCardTierPro: string;
-  shareCardTierActive: string;
-  shareCardTierWarmup: string;
-  shareCardReaction: string;
-  shareCardMemory: string;
-  shareCardNumberHunt: string;
-  shareCardStroop: string;
-  shareCardMathBlitz: string;
-  shareCardFooter: string;
-  shareCardShareAction: string;
-  shareCardDownloadAction: string;
-  shareCardSharedStatus: string;
-  shareCardDownloadedStatus: string;
-  shareCardDateLocale: string;
+    shareCardButton: string;
+    shareCardModalTitle: string;
+    shareCardCloseButton: string;
+    shareCardBrand: string;
+    shareCardHeading: string;
+    shareCardAgeSuffix: string;
+    shareCardOverallScore: string;
+    shareCardRankLabel: string;
+    shareCardTierApex: string;
+    shareCardTierPro: string;
+    shareCardTierActive: string;
+    shareCardTierWarmup: string;
+    shareCardReaction: string;
+    shareCardMemory: string;
+    shareCardNumberHunt: string;
+    shareCardStroop: string;
+    shareCardMathBlitz: string;
+    shareCardFooter: string;
+    shareCardShareAction: string;
+    shareCardDownloadAction: string;
+    shareCardSharedStatus: string;
+    shareCardDownloadedStatus: string;
+    shareCardDateLocale: string;
 }
 
 const SHARE_CARD_TRANSLATIONS: Record<'bg' | 'en', ShareCardTranslations> = {
-  bg: {
-    shareCardButton: 'Сподели картичка',
-    shareCardModalTitle: 'Картичка за споделяне',
-    shareCardCloseButton: 'Затвори',
-    shareCardBrand: 'BRAIN AGE LAB',
-    shareCardHeading: 'РЕЗУЛТАТ ОТ ТЕСТА',
-    shareCardAgeSuffix: 'г.',
-    shareCardOverallScore: 'Общ индекс: {score} / 100',
-    shareCardReaction: 'Реакция',
-    shareCardMemory: 'Памет',
-    shareCardNumberHunt: 'Търсене на числа',
-    shareCardStroop: 'Строоп',
-    shareCardMathBlitz: 'Математика',
-    shareCardFooter: 'Споделено от Brain Age приложението',
-    shareCardShareAction: 'Сподели картичка',
-    shareCardDownloadAction: 'Свали PNG',
-    shareCardSharedStatus: 'Споделено ✓',
-    shareCardDownloadedStatus: 'Изтеглено като PNG ✓',
-    shareCardDateLocale: 'bg-BG',
-    shareCardRankLabel: 'РАНГ',
-    shareCardTierApex: 'APEX MIND',
-    shareCardTierPro: 'PRO FOCUS',
-    shareCardTierActive: 'ACTIVE',
-    shareCardTierWarmup: 'WARMUP',
-  },
-  en: {
-    shareCardButton: 'Share card',
-    shareCardModalTitle: 'Shareable Result Card',
-    shareCardCloseButton: 'Close',
-    shareCardBrand: 'BRAIN AGE LAB',
-    shareCardHeading: 'SESSION RESULT',
-    shareCardAgeSuffix: 'yrs',
-    shareCardOverallScore: 'Overall Score: {score} / 100',
-    shareCardReaction: 'Reaction',
-    shareCardMemory: 'Memory',
-    shareCardNumberHunt: 'Number Hunt',
-    shareCardStroop: 'Stroop',
-    shareCardMathBlitz: 'Math Blitz',
-    shareCardFooter: 'Shared from Brain Age app',
-    shareCardShareAction: 'Share card',
-    shareCardDownloadAction: 'Save PNG',
-    shareCardSharedStatus: 'Shared ✓',
-    shareCardDownloadedStatus: 'Downloaded as PNG ✓',
-    shareCardDateLocale: 'en-US',
-    shareCardRankLabel: 'RANK',
-    shareCardTierApex: 'APEX MIND',
-    shareCardTierPro: 'PRO FOCUS',
-    shareCardTierActive: 'ACTIVE',
-    shareCardTierWarmup: 'WARMUP',
-  },
+    bg: {
+        shareCardButton: 'Сподели картичка',
+        shareCardModalTitle: 'Картичка за споделяне',
+        shareCardCloseButton: 'Затвори',
+        shareCardBrand: 'BRAIN AGE LAB',
+        shareCardHeading: 'РЕЗУЛТАТ ОТ ТЕСТА',
+        shareCardAgeSuffix: 'г.',
+        shareCardOverallScore: 'Общ индекс: {score} / 100',
+        shareCardReaction: 'Реакция',
+        shareCardMemory: 'Памет',
+        shareCardNumberHunt: 'Търсене на числа',
+        shareCardStroop: 'Строоп',
+        shareCardMathBlitz: 'Математика',
+        shareCardFooter: 'Споделено от Brain Age приложението',
+        shareCardShareAction: 'Сподели картичка',
+        shareCardDownloadAction: 'Свали PNG',
+        shareCardSharedStatus: 'Споделено ✓',
+        shareCardDownloadedStatus: 'Изтеглено като PNG ✓',
+        shareCardDateLocale: 'bg-BG',
+        shareCardRankLabel: 'РАНГ',
+        shareCardTierApex: 'APEX MIND',
+        shareCardTierPro: 'PRO FOCUS',
+        shareCardTierActive: 'ACTIVE',
+        shareCardTierWarmup: 'WARMUP',
+    },
+    en: {
+        shareCardButton: 'Share card',
+        shareCardModalTitle: 'Shareable Result Card',
+        shareCardCloseButton: 'Close',
+        shareCardBrand: 'BRAIN AGE LAB',
+        shareCardHeading: 'SESSION RESULT',
+        shareCardAgeSuffix: 'yrs',
+        shareCardOverallScore: 'Overall Score: {score} / 100',
+        shareCardReaction: 'Reaction',
+        shareCardMemory: 'Memory',
+        shareCardNumberHunt: 'Number Hunt',
+        shareCardStroop: 'Stroop',
+        shareCardMathBlitz: 'Math Blitz',
+        shareCardFooter: 'Shared from Brain Age app',
+        shareCardShareAction: 'Share card',
+        shareCardDownloadAction: 'Save PNG',
+        shareCardSharedStatus: 'Shared ✓',
+        shareCardDownloadedStatus: 'Downloaded as PNG ✓',
+        shareCardDateLocale: 'en-US',
+        shareCardRankLabel: 'RANK',
+        shareCardTierApex: 'APEX MIND',
+        shareCardTierPro: 'PRO FOCUS',
+        shareCardTierActive: 'ACTIVE',
+        shareCardTierWarmup: 'WARMUP',
+    },
 };
 
 export function resolveShareCardTier(
-  overallScore: number,
-  st: ShareCardTranslations
+    overallScore: number,
+    st: ShareCardTranslations
 ): ShareCardTierInfo {
-  if (overallScore >= 85) {
-    return {
-      code: 'TIER S',
-      label: st.shareCardTierApex,
-      accentColor: '#fbbf24',
-      badgeBg: 'rgba(251, 191, 36, 0.16)',
-    };
-  }
+    if (overallScore >= 85) {
+        return {
+            code: 'TIER S',
+            label: st.shareCardTierApex,
+            accentColor: '#fbbf24',
+            badgeBg: 'rgba(251, 191, 36, 0.16)',
+        };
+    }
 
-  if (overallScore >= 70) {
-    return {
-      code: 'TIER A',
-      label: st.shareCardTierPro,
-      accentColor: '#34d399',
-      badgeBg: 'rgba(52, 211, 153, 0.16)',
-    };
-  }
+    if (overallScore >= 70) {
+        return {
+            code: 'TIER A',
+            label: st.shareCardTierPro,
+            accentColor: '#34d399',
+            badgeBg: 'rgba(52, 211, 153, 0.16)',
+        };
+    }
 
-  if (overallScore >= 50) {
-    return {
-      code: 'TIER B',
-      label: st.shareCardTierActive,
-      accentColor: '#38bdf8',
-      badgeBg: 'rgba(56, 189, 248, 0.16)',
-    };
-  }
+    if (overallScore >= 50) {
+        return {
+            code: 'TIER B',
+            label: st.shareCardTierActive,
+            accentColor: '#38bdf8',
+            badgeBg: 'rgba(56, 189, 248, 0.16)',
+        };
+    }
 
-  return {
-    code: 'TIER C',
-    label: st.shareCardTierWarmup,
-    accentColor: '#cbd5e1',
-    badgeBg: 'rgba(148, 163, 184, 0.16)',
-  };
+    return {
+        code: 'TIER C',
+        label: st.shareCardTierWarmup,
+        accentColor: '#cbd5e1',
+        badgeBg: 'rgba(148, 163, 184, 0.16)',
+    };
 }
 
 export function getShareCardTranslations(
-  locale: AppLocale
+    locale: AppLocale
 ): ShareCardTranslations {
-  if (locale === 'bg') {
-    return SHARE_CARD_TRANSLATIONS.bg;
-  }
-  return SHARE_CARD_TRANSLATIONS.en;
+    if (locale === 'bg') {
+        return SHARE_CARD_TRANSLATIONS.bg;
+    }
+    return SHARE_CARD_TRANSLATIONS.en;
 }
 
 export function getIssueReportTranslations(
-  locale: AppLocale
+    locale: AppLocale
 ): IssueReportTranslations {
-  if (locale === 'bg') {
-    return ISSUE_REPORT_TRANSLATIONS.bg;
-  }
-  return ISSUE_REPORT_TRANSLATIONS.en;
+    if (locale === 'bg') {
+        return ISSUE_REPORT_TRANSLATIONS.bg;
+    }
+    return ISSUE_REPORT_TRANSLATIONS.en;
 }
 
 export function formatReportTemplate(
-  template: string,
-  values: Record<string, string | number>
+    template: string,
+    values: Record<string, string | number>
 ): string {
-  return Object.entries(values).reduce(
-    (acc, [key, val]) => acc.replaceAll(`{${key}}`, String(val)),
-    template
-  );
+    return Object.entries(values).reduce(
+        (acc, [key, val]) => acc.replaceAll(`{${key}}`, String(val)),
+        template
+    );
 }
 
 export function formatText(
