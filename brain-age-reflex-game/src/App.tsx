@@ -12,6 +12,7 @@ import { ReportIssueModal } from './components/ReportIssueModal';
 import { ResultCard } from './components/ResultCard';
 import {
   evaluateStarsForLevel,
+  GAME_LEVELS,
   getLevelsForGame,
   getStarTargetsForLevel,
 } from './data/levelsConfig';
@@ -310,7 +311,7 @@ export function App() {
     [view, helpOpen, reportOpen, selectedLevelsGame]
   );
 
-  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => {});
+  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
 
   useEffect(() => {
     backHandlerRef.current = handleBackNavigation;
@@ -507,9 +508,9 @@ export function App() {
   );
 
   const completedLevelStarsInfo = useMemo(
-  () => (levelSummary ? getStarTargetsForLevel(levelSummary.level) : null),
-  [levelSummary]
-);
+    () => (levelSummary ? getStarTargetsForLevel(levelSummary.level) : null),
+    [levelSummary]
+  );
 
   const resultMetricsList = useMemo(
     () =>
@@ -518,6 +519,17 @@ export function App() {
         : [],
     [levelSummary, t]
   );
+
+  const totalStarsSummary = useMemo(() => {
+    const maxStars = GAME_LEVELS.length * 3;
+    const earnedStars = GAME_LEVELS.reduce((sum, level) => {
+      const entry = levelsProgress[level.id];
+      const best = typeof entry === 'number' ? entry : entry?.stars ?? 0;
+      return sum + best;
+    }, 0);
+
+    return { earnedStars, maxStars };
+  }, [levelsProgress]);
 
   return (
     <div className="app-shell">
@@ -538,17 +550,63 @@ export function App() {
               gap: '8px',
             }}
           >
-            <span
+            <div
               style={{
-                fontWeight: 800,
-                letterSpacing: '-0.02em',
-                fontSize: '1.05rem',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '6px',
               }}
             >
-              {t.appTitle}
-            </span>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  minWidth: 0,
+                }}
+              >
+                <span
+                  style={{
+                    fontWeight: 800,
+                    letterSpacing: '-0.02em',
+                    fontSize: 'clamp(0.92rem, 3.8vw, 1.05rem)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {t.appTitle}
+                </span>
+
+
+              </div>
+            </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => openLevelsHub(null)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  padding: '4px 7px',
+                  borderRadius: '999px',
+                  border: '1px solid rgba(251, 191, 36, 0.35)',
+                  backgroundColor: 'rgba(251, 191, 36, 0.12)',
+                  color: '#fbbf24',
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                <span>★</span>
+                <span>
+                  {totalStarsSummary.earnedStars}/{totalStarsSummary.maxStars}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setReportOpen(true)}
@@ -590,30 +648,47 @@ export function App() {
               </button>
 
               {view === 'welcome' ? (
-                <select
-                  aria-label="Language"
-                  value={locale}
-                  onChange={(e) =>
-                    handleLocaleChange(e.target.value as AppLocale)
-                  }
+                <div
                   style={{
+                    position: 'relative',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    height: '32px',
+                    padding: '0 8px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(148, 163, 184, 0.25)',
                     backgroundColor: '#172033',
                     color: '#e2e8f0',
-                    border: '1px solid rgba(148, 163, 184, 0.25)',
-                    borderRadius: '10px',
-                    padding: '6px 10px',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    outline: 'none',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    gap: '3px',
+                    flexShrink: 0,
                   }}
                 >
-                  {SUPPORTED_LOCALES.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
+                  <span>{locale.toUpperCase()}</span>
+                  <span style={{ fontSize: '0.65rem', color: '#94a3b8' }}>▾</span>
+
+                  <select
+                    aria-label="Language"
+                    value={locale}
+                    onChange={(e) => handleLocaleChange(e.target.value as AppLocale)}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      width: '100%',
+                      height: '100%',
+                      opacity: 0,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {SUPPORTED_LOCALES.map((item) => (
+                      <option key={item.code} value={item.code}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               ) : (
                 <button
                   type="button"
@@ -967,7 +1042,7 @@ export function App() {
           </div>
         )}
 
-{view === 'level-result' && levelSummary && (
+        {view === 'level-result' && levelSummary && (
           <section
             style={{
               display: 'flex',
@@ -1106,14 +1181,14 @@ export function App() {
               style={
                 levelSummary.bestStars >= 1 && nextLevelInGame
                   ? {
-                      background: 'rgba(30, 41, 59, 0.85)',
-                      border: '1px solid rgba(148, 163, 184, 0.25)',
-                      color: '#e2e8f0',
-                      borderRadius: '14px',
-                      padding: '13px 16px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }
+                    background: 'rgba(30, 41, 59, 0.85)',
+                    border: '1px solid rgba(148, 163, 184, 0.25)',
+                    color: '#e2e8f0',
+                    borderRadius: '14px',
+                    padding: '13px 16px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }
                   : undefined
               }
             >
