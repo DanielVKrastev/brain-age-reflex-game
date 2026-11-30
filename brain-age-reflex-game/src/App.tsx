@@ -693,17 +693,36 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => goToWelcome()}
+                  title={t.homeButton}
+                  aria-label={t.homeButton}
                   style={{
-                    background: 'transparent',
-                    border: '1px solid rgba(148, 163, 184, 0.2)',
+                    width: '32px',
+                    height: '32px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: '#172033',
+                    border: '1px solid rgba(148, 163, 184, 0.25)',
                     color: '#cbd5e1',
                     borderRadius: '10px',
-                    padding: '6px 10px',
-                    fontSize: '0.8rem',
                     cursor: 'pointer',
+                    flexShrink: 0,
                   }}
                 >
-                  {t.homeButton}
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 10.5L12 3l9 7.5" />
+                    <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+                  </svg>
                 </button>
               )}
             </div>
