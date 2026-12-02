@@ -261,6 +261,7 @@ export function App() {
   );
   const [locale, setLocale] = useState<AppLocale>(() => loadSavedLocale());
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [reportOpen, setReportOpen] = useState<boolean>(false);
 
   // Състояние за животите
@@ -296,6 +297,7 @@ export function App() {
     () => mapViewToHelpContext(view, activeLevel),
     [view, activeLevel]
   );
+
 
   useEffect(() => {
     saveLivesState(livesState);
@@ -368,6 +370,7 @@ export function App() {
 
   const goToWelcome = useCallback(() => {
     setReportOpen(false);
+    setSettingsOpen(false);
     setHelpOpen(false);
     setNoLivesModalOpen(false);
     setIsDailySession(false);
@@ -390,6 +393,11 @@ export function App() {
 
       if (reportOpen) {
         setReportOpen(false);
+        return;
+      }
+
+      if (settingsOpen) {
+        setSettingsOpen(false);
         return;
       }
 
@@ -429,6 +437,7 @@ export function App() {
     [
       view,
       helpOpen,
+      settingsOpen,
       reportOpen,
       noLivesModalOpen,
       watchingAd,
@@ -437,7 +446,7 @@ export function App() {
     ]
   );
 
-  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
+  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => {});
 
   useEffect(() => {
     backHandlerRef.current = handleBackNavigation;
@@ -480,6 +489,7 @@ export function App() {
   // --- Stream: Brain Age Test (без животи) ---
   const startNewSession = () => {
     setHelpOpen(false);
+    setSettingsOpen(false);
     setReportOpen(false);
     setNoLivesModalOpen(false);
     setIsDailySession(false);
@@ -538,6 +548,7 @@ export function App() {
   // --- Stream: Levels in games ---
   const openLevelsHub = (gameId: MiniGameId | null = null) => {
     setHelpOpen(false);
+    setSettingsOpen(false);
     setReportOpen(false);
     setNoLivesModalOpen(false);
     setIsDailySession(false);
@@ -555,6 +566,7 @@ export function App() {
       if (synced.lives <= 0) {
         openNoLivesModal(() => {
           setHelpOpen(false);
+          setSettingsOpen(false);
           setReportOpen(false);
           setIsDailySession(dailyMode);
           setSelectedLevelsGame(level.gameId);
@@ -567,6 +579,7 @@ export function App() {
       }
 
       setHelpOpen(false);
+      setSettingsOpen(false);
       setReportOpen(false);
       setIsDailySession(dailyMode);
       setSelectedLevelsGame(level.gameId);
@@ -755,6 +768,29 @@ export function App() {
     return { earnedStars, maxStars };
   }, [levelsProgress]);
 
+  const renderHelpButton = () => (
+    <button
+      type="button"
+      onClick={() => setHelpOpen(true)}
+      aria-label={t.helpButtonLabel}
+      title={t.helpButtonLabel}
+      style={{
+        width: '28px',
+        height: '28px',
+        borderRadius: '9px',
+        border: '1px solid rgba(56, 189, 248, 0.32)',
+        backgroundColor: '#172033',
+        color: '#38bdf8',
+        fontSize: '0.86rem',
+        fontWeight: 800,
+        cursor: 'pointer',
+        flexShrink: 0,
+      }}
+    >
+      ?
+    </button>
+  );
+
   return (
     <div className="app-shell">
       <main className="phone-frame">
@@ -810,9 +846,9 @@ export function App() {
                   livesState.lives < MAX_LIVES
                     ? `${t.nextLifeInLabel} ${formatCountdown(msUntilNextLife)}`
                     : formatText(t.livesLabel, {
-                      lives: livesState.lives,
-                      max: MAX_LIVES,
-                    })
+                        lives: livesState.lives,
+                        max: MAX_LIVES,
+                      })
                 }
                 style={{
                   display: 'inline-flex',
@@ -899,87 +935,31 @@ export function App() {
                 </span>
               </button>
 
+              {/* Бутон Настройки (език + сигнал за грешка вътре в модала) */}
               <button
                 type="button"
-                onClick={() => setReportOpen(true)}
-                aria-label={rt.reportIssueButton}
-                title={rt.reportIssueButton}
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Настройки"
+                title="Настройки"
                 style={{
                   width: '28px',
                   height: '28px',
                   borderRadius: '9px',
                   border: '1px solid rgba(148, 163, 184, 0.22)',
                   backgroundColor: '#172033',
-                  color: '#fbbf24',
-                  fontSize: '0.82rem',
+                  color: '#e2e8f0',
+                  fontSize: '0.88rem',
                   fontWeight: 800,
                   cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                !
+                ⚙️
               </button>
 
-              <button
-                type="button"
-                onClick={() => setHelpOpen(true)}
-                aria-label={t.helpButtonLabel}
-                title={t.helpButtonLabel}
-                style={{
-                  width: '28px',
-                  height: '28px',
-                  borderRadius: '9px',
-                  border: '1px solid rgba(148, 163, 184, 0.22)',
-                  backgroundColor: '#172033',
-                  color: '#38bdf8',
-                  fontSize: '0.86rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                }}
-              >
-                ?
-              </button>
-
-              {view === 'welcome' ? (
-                <div
-                  style={{
-                    position: 'relative',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '28px',
-                    padding: '0 7px',
-                    borderRadius: '9px',
-                    border: '1px solid rgba(148, 163, 184, 0.22)',
-                    backgroundColor: '#172033',
-                    color: '#e2e8f0',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    gap: '2px',
-                  }}
-                >
-                  <span>{locale.toUpperCase()}</span>
-                  <span style={{ fontSize: '0.62rem', color: '#94a3b8' }}>▾</span>
-                  <select
-                    aria-label="Language"
-                    value={locale}
-                    onChange={(e) => handleLocaleChange(e.target.value as AppLocale)}
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      width: '100%',
-                      height: '100%',
-                      opacity: 0,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {SUPPORTED_LOCALES.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
+              {view !== 'welcome' && (
                 <button
                   type="button"
                   onClick={() => goToWelcome()}
@@ -1020,25 +1000,35 @@ export function App() {
           {showProgressBar && (
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(5, 1fr)',
-                gap: '6px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
               }}
             >
-              {[0, 1, 2, 3, 4].map((stepIndex) => (
-                <div
-                  key={stepIndex}
-                  style={{
-                    height: '5px',
-                    borderRadius: '999px',
-                    backgroundColor:
-                      stepIndex <= currentGameIndex
-                        ? '#38bdf8'
-                        : 'rgba(148, 163, 184, 0.18)',
-                    transition: 'background-color 0.2s ease',
-                  }}
-                />
-              ))}
+              <div
+                style={{
+                  flex: 1,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(5, 1fr)',
+                  gap: '6px',
+                }}
+              >
+                {[0, 1, 2, 3, 4].map((stepIndex) => (
+                  <div
+                    key={stepIndex}
+                    style={{
+                      height: '5px',
+                      borderRadius: '999px',
+                      backgroundColor:
+                        stepIndex <= currentGameIndex
+                          ? '#38bdf8'
+                          : 'rgba(148, 163, 184, 0.18)',
+                      transition: 'background-color 0.2s ease',
+                    }}
+                  />
+                ))}
+              </div>
+              {renderHelpButton()}
             </div>
           )}
 
@@ -1048,6 +1038,7 @@ export function App() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                gap: '8px',
                 fontSize: '0.82rem',
                 color: '#38bdf8',
                 fontWeight: 700,
@@ -1057,9 +1048,12 @@ export function App() {
                 {isDailySession ? '⚡ ' : ''}
                 {gameTitleById[activeLevel.gameId]}
               </span>
-              <span>
-                {formatText(t.levelLabel, { level: activeLevel.levelNumber })}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>
+                  {formatText(t.levelLabel, { level: activeLevel.levelNumber })}
+                </span>
+                {renderHelpButton()}
+              </div>
             </div>
           )}
         </header>
@@ -1324,8 +1318,8 @@ export function App() {
                           {passed
                             ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`
                             : formatText(t.dailyLevelShort, {
-                              level: lvl.levelNumber,
-                            })}
+                                level: lvl.levelNumber,
+                              })}
                         </span>
                       </div>
                     );
@@ -1353,9 +1347,9 @@ export function App() {
                     ? t.dailyCompletedCta
                     : dailyProgressSummary.completedCount > 0
                       ? formatText(t.dailyContinueCta, {
-                        completed: dailyProgressSummary.completedCount,
-                        total: dailyProgressSummary.totalCount,
-                      })
+                          completed: dailyProgressSummary.completedCount,
+                          total: dailyProgressSummary.totalCount,
+                        })
                       : t.dailyStartCta}
                 </button>
               </div>
@@ -1370,13 +1364,7 @@ export function App() {
             initialGameId={selectedLevelsGame}
             onSelectGame={setSelectedLevelsGame}
             onSelectLevel={(lvl) => startLevel(lvl, false)}
-            onBackHome={() => {
-              if (selectedLevelsGame) {
-                setSelectedLevelsGame(null);
-              } else {
-                goToWelcome();
-              }
-            }}
+            onBackHome={goToWelcome}
           />
         )}
 
@@ -1528,9 +1516,9 @@ export function App() {
                   {dailyRecord.completedToday
                     ? t.dailyCompletedBanner
                     : formatText(t.dailyProgressLabel, {
-                      completed: dailyProgressSummary.completedCount,
-                      total: dailyProgressSummary.totalCount,
-                    })}
+                        completed: dailyProgressSummary.completedCount,
+                        total: dailyProgressSummary.totalCount,
+                      })}
                 </span>
                 <strong style={{ color: '#fb923c' }}>
                   🔥 {dailyRecord.currentStreak}
@@ -1717,6 +1705,130 @@ export function App() {
           />
         )}
 
+        {/* Отделен модал Настройки (език + сигнал за грешка) */}
+        {settingsOpen && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(2, 6, 23, 0.78)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+              zIndex: 45,
+            }}
+          >
+            <div
+              className="card"
+              style={{
+                width: '100%',
+                maxWidth: '350px',
+                padding: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>⚙️ Настройки</h2>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  aria-label={t.closeModalButton}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#94a3b8',
+                    fontSize: '1.1rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label
+                  htmlFor="settings-language-select"
+                  style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 700 }}
+                >
+                  Език / Language
+                </label>
+                <select
+                  id="settings-language-select"
+                  value={locale}
+                  onChange={(e) => handleLocaleChange(e.target.value as AppLocale)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: '11px',
+                    border: '1px solid rgba(148, 163, 184, 0.25)',
+                    backgroundColor: '#172033',
+                    color: '#f8fafc',
+                    fontSize: '0.9rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {SUPPORTED_LOCALES.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSettingsOpen(false);
+                  setReportOpen(true);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '11px',
+                  border: '1px solid rgba(251, 191, 36, 0.35)',
+                  backgroundColor: 'rgba(251, 191, 36, 0.12)',
+                  color: '#fbbf24',
+                  fontSize: '0.88rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                }}
+              >
+                <span>!</span>
+                <span>{rt.reportIssueButton}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(false)}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid rgba(148, 163, 184, 0.22)',
+                  color: '#94a3b8',
+                  borderRadius: '12px',
+                  padding: '9px 12px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                {t.closeModalButton}
+              </button>
+            </div>
+          </div>
+        )}
+
         {noLivesModalOpen && (
           <div
             style={{
@@ -1749,9 +1861,9 @@ export function App() {
               <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
                 {livesState.lives > 0
                   ? formatText(t.livesLabel, {
-                    lives: livesState.lives,
-                    max: MAX_LIVES,
-                  })
+                      lives: livesState.lives,
+                      max: MAX_LIVES,
+                    })
                   : t.noLivesTitle}
               </h2>
 
