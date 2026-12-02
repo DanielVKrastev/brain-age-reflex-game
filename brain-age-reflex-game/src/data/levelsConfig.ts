@@ -33,9 +33,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 1,
     params: { rounds: 4 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 260 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 340 && metrics.falseStarts <= 1) return 2;
-      if (metrics.medianMs <= 460) return 1;
+      if (metrics.medianMs <= 380 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 450 && metrics.falseStarts <= 1) return 2;
+      if (metrics.medianMs <= 550) return 1;
       return 0;
     },
   },
@@ -45,9 +45,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 2,
     params: { rounds: 5 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 235 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 305 && metrics.falseStarts <= 1) return 2;
-      if (metrics.medianMs <= 410) return 1;
+      if (metrics.medianMs <= 370 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 435 && metrics.falseStarts <= 1) return 2;
+      if (metrics.medianMs <= 530) return 1;
       return 0;
     },
   },
@@ -57,9 +57,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 3,
     params: { rounds: 6 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 210 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 275 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 360) return 1;
+      if (metrics.medianMs <= 360 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 420 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 510) return 1;
       return 0;
     },
   },
@@ -69,9 +69,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 4,
     params: { rounds: 6 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 200 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 260 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 340) return 1;
+      if (metrics.medianMs <= 350 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 410 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 495) return 1;
       return 0;
     },
   },
@@ -81,9 +81,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 5,
     params: { rounds: 7 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 190 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 245 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 325) return 1;
+      if (metrics.medianMs <= 340 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 400 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 480) return 1;
       return 0;
     },
   },
@@ -93,9 +93,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 6,
     params: { rounds: 7 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 180 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 235 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 310) return 1;
+      if (metrics.medianMs <= 330 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 388 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 465) return 1;
       return 0;
     },
   },
@@ -105,9 +105,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 7,
     params: { rounds: 8 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 172 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 225 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 295) return 1;
+      if (metrics.medianMs <= 322 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 378 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 450) return 1;
       return 0;
     },
   },
@@ -117,9 +117,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 8,
     params: { rounds: 8 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 165 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 215 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 280) return 1;
+      if (metrics.medianMs <= 314 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 368 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 438) return 1;
       return 0;
     },
   },
@@ -129,9 +129,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 9,
     params: { rounds: 9 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 158 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 205 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 265) return 1;
+      if (metrics.medianMs <= 306 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 358 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 425) return 1;
       return 0;
     },
   },
@@ -141,9 +141,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 10,
     params: { rounds: 9 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 150 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 195 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 250) return 1;
+      if (metrics.medianMs <= 298 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 348 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 412) return 1;
       return 0;
     },
   },
@@ -153,9 +153,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 11,
     params: { rounds: 10 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 142 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 185 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 238) return 1;
+      if (metrics.medianMs <= 291 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 338 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 400) return 1;
       return 0;
     },
   },
@@ -165,9 +165,9 @@ export const GAME_LEVELS: GameLevelConfig[] = [
     levelNumber: 12,
     params: { rounds: 10 },
     evaluateStars: (metrics): StarRating => {
-      if (metrics.medianMs <= 135 && metrics.falseStarts === 0) return 3;
-      if (metrics.medianMs <= 175 && metrics.falseStarts === 0) return 2;
-      if (metrics.medianMs <= 225) return 1;
+      if (metrics.medianMs <= 285 && metrics.falseStarts === 0) return 3;
+      if (metrics.medianMs <= 330 && metrics.falseStarts === 0) return 2;
+      if (metrics.medianMs <= 390) return 1;
       return 0;
     },
   },
@@ -759,18 +759,18 @@ export const GAME_LEVELS: GameLevelConfig[] = [
 
 const STAR_TARGETS_BY_ID: Record<string, StarTargetSpec> = {
   // --- 1. REACTION SPEED ---
-  'reaction-1': { oneStar: '≤ 0.46 s', twoStars: '≤ 0.34 s, ≤ 1 ✗', threeStars: '≤ 0.26 s, 0 ✗' },
-  'reaction-2': { oneStar: '≤ 0.41 s', twoStars: '≤ 0.31 s, ≤ 1 ✗', threeStars: '≤ 0.24 s, 0 ✗' },
-  'reaction-3': { oneStar: '≤ 0.36 s', twoStars: '≤ 0.28 s, 0 ✗', threeStars: '≤ 0.21 s, 0 ✗' },
-  'reaction-4': { oneStar: '≤ 0.34 s', twoStars: '≤ 0.26 s, 0 ✗', threeStars: '≤ 0.20 s, 0 ✗' },
-  'reaction-5': { oneStar: '≤ 0.33 s', twoStars: '≤ 0.25 s, 0 ✗', threeStars: '≤ 0.19 s, 0 ✗' },
-  'reaction-6': { oneStar: '≤ 0.31 s', twoStars: '≤ 0.24 s, 0 ✗', threeStars: '≤ 0.18 s, 0 ✗' },
-  'reaction-7': { oneStar: '≤ 0.30 s', twoStars: '≤ 0.23 s, 0 ✗', threeStars: '≤ 0.17 s, 0 ✗' },
-  'reaction-8': { oneStar: '≤ 0.28 s', twoStars: '≤ 0.22 s, 0 ✗', threeStars: '≤ 0.17 s, 0 ✗' },
-  'reaction-9': { oneStar: '≤ 0.27 s', twoStars: '≤ 0.21 s, 0 ✗', threeStars: '≤ 0.16 s, 0 ✗' },
-  'reaction-10': { oneStar: '≤ 0.25 s', twoStars: '≤ 0.20 s, 0 ✗', threeStars: '≤ 0.15 s, 0 ✗' },
-  'reaction-11': { oneStar: '≤ 0.24 s', twoStars: '≤ 0.19 s, 0 ✗', threeStars: '≤ 0.14 s, 0 ✗' },
-  'reaction-12': { oneStar: '≤ 0.23 s', twoStars: '≤ 0.18 s, 0 ✗', threeStars: '≤ 0.14 s, 0 ✗' },
+  'reaction-1': { oneStar: '≤ 0.55 s', twoStars: '≤ 0.45 s, ≤ 1 ✗', threeStars: '≤ 0.38 s, 0 ✗' },
+  'reaction-2': { oneStar: '≤ 0.53 s', twoStars: '≤ 0.44 s, ≤ 1 ✗', threeStars: '≤ 0.37 s, 0 ✗' },
+  'reaction-3': { oneStar: '≤ 0.51 s', twoStars: '≤ 0.42 s, 0 ✗', threeStars: '≤ 0.36 s, 0 ✗' },
+  'reaction-4': { oneStar: '≤ 0.50 s', twoStars: '≤ 0.41 s, 0 ✗', threeStars: '≤ 0.35 s, 0 ✗' },
+  'reaction-5': { oneStar: '≤ 0.48 s', twoStars: '≤ 0.40 s, 0 ✗', threeStars: '≤ 0.34 s, 0 ✗' },
+  'reaction-6': { oneStar: '≤ 0.47 s', twoStars: '≤ 0.39 s, 0 ✗', threeStars: '≤ 0.33 s, 0 ✗' },
+  'reaction-7': { oneStar: '≤ 0.45 s', twoStars: '≤ 0.38 s, 0 ✗', threeStars: '≤ 0.32 s, 0 ✗' },
+  'reaction-8': { oneStar: '≤ 0.44 s', twoStars: '≤ 0.37 s, 0 ✗', threeStars: '≤ 0.31 s, 0 ✗' },
+  'reaction-9': { oneStar: '≤ 0.43 s', twoStars: '≤ 0.36 s, 0 ✗', threeStars: '≤ 0.31 s, 0 ✗' },
+  'reaction-10': { oneStar: '≤ 0.41 s', twoStars: '≤ 0.35 s, 0 ✗', threeStars: '≤ 0.30 s, 0 ✗' },
+  'reaction-11': { oneStar: '≤ 0.40 s', twoStars: '≤ 0.34 s, 0 ✗', threeStars: '≤ 0.29 s, 0 ✗' },
+  'reaction-12': { oneStar: '≤ 0.39 s', twoStars: '≤ 0.33 s, 0 ✗', threeStars: '≤ 0.29 s, 0 ✗' },
 
   // --- 2. VISUAL MEMORY ---
   'memory-1': { oneStar: '≥ 50%', twoStars: '≥ 75%', threeStars: '≥ 95%' },
