@@ -130,6 +130,16 @@ export interface TranslationDictionary {
     dailyProgressLabel: string;
     dailyNextLevelCta: string;
     dailyLevelShort: string;
+
+    // Health
+    livesLabel: string;
+    noLivesTitle: string;
+    nextLifeInLabel: string;
+    watchAdForLifeCta: string;
+    loadingAdLabel: string;
+    livesFullLabel: string;
+    closeModalButton: string;
+    lostLifeNotice: string;
 }
 
 export const SUPPORTED_LOCALES: Array<{ code: AppLocale; label: string }> = [
@@ -279,6 +289,14 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         dailyProgressLabel: 'Дневен прогрес: {completed}/{total}',
         dailyNextLevelCta: 'Следващо дневно ниво ({game})',
         dailyLevelShort: 'Н{level}',
+        livesLabel: 'Животи: {lives}/{max}',
+        noLivesTitle: 'Нямаш останали животи',
+        nextLifeInLabel: 'Следващият живот се възстановява след:',
+        watchAdForLifeCta: 'Гледай реклама (+1 ❤️)',
+        loadingAdLabel: 'Зареждане на реклама...',
+        livesFullLabel: 'Животите ти са на максимум.',
+        closeModalButton: 'Затвори',
+        lostLifeNotice: '💔 -1 ❤️ ({lives}/{max})',
     },
     en: {
         appTitle: 'Brain Age & Reflex',
@@ -413,6 +431,14 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         dailyProgressLabel: 'Daily progress: {completed}/{total}',
         dailyNextLevelCta: 'Next daily level ({game})',
         dailyLevelShort: 'L{level}',
+        livesLabel: 'Lives: {lives}/{max}',
+        noLivesTitle: 'Out of lives',
+        nextLifeInLabel: 'Next life regenerates in:',
+        watchAdForLifeCta: 'Watch ad (+1 ❤️)',
+        loadingAdLabel: 'Loading ad...',
+        livesFullLabel: 'Your lives are full.',
+        closeModalButton: 'Close',
+        lostLifeNotice: '💔 -1 ❤️ ({lives}/{max})',
     },
     de: {
         appTitle: 'Brain Age & Reflex',

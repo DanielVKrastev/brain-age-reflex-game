@@ -50,6 +50,18 @@ import {
   loadLevelsProgress,
   recordLevelResult,
 } from './utils/levelsStorage';
+import {
+  deductOneLifeOnFail,
+  formatCountdown,
+  getMsUntilNextLife,
+  grantOneLifeFromAd,
+  loadLivesState,
+  MAX_LIVES,
+  saveLivesState,
+  showRewardedAdForLife,
+  syncLivesWithTime,
+  type LivesState,
+} from './utils/lives';
 import { loadSavedLocale, saveLocale } from './utils/localeStorage';
 import { calculateSessionResult } from './utils/scoring';
 import {
@@ -82,6 +94,7 @@ interface CompletedLevelSummary {
   earnedStars: StarRating;
   bestStars: StarRating;
   metrics: AnyMiniGameMetrics;
+  lostLife?: boolean;
 }
 
 interface LevelResultMetricItem {
@@ -250,6 +263,17 @@ export function App() {
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
   const [reportOpen, setReportOpen] = useState<boolean>(false);
 
+  // Състояние за животите
+  const [livesState, setLivesState] = useState<LivesState>(() =>
+    loadLivesState()
+  );
+  const [nowTick, setNowTick] = useState<number>(() => Date.now());
+  const [noLivesModalOpen, setNoLivesModalOpen] = useState<boolean>(false);
+  const [watchingAd, setWatchingAd] = useState<boolean>(false);
+  const [pendingActionAfterLife, setPendingActionAfterLife] = useState<
+    (() => void) | null
+  >(null);
+
   // Състояние за режима с нива по игри
   const [levelsProgress, setLevelsProgress] = useState<LevelsProgressMap>(() =>
     loadLevelsProgress()
@@ -273,9 +297,79 @@ export function App() {
     [view, activeLevel]
   );
 
+  useEffect(() => {
+    saveLivesState(livesState);
+  }, [livesState]);
+
+  const syncLivesNow = useCallback(() => {
+    const current = Date.now();
+    setNowTick(current);
+    setLivesState((prev) => syncLivesWithTime(prev, current));
+  }, []);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncLivesNow();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [syncLivesNow]);
+
+  useEffect(() => {
+    if (livesState.lives >= MAX_LIVES) return;
+
+    const timerId = window.setInterval(() => {
+      const current = Date.now();
+      setNowTick(current);
+      setLivesState((prev) => syncLivesWithTime(prev, current));
+    }, 1000);
+
+    return () => window.clearInterval(timerId);
+  }, [livesState.lives]);
+
+  const msUntilNextLife = useMemo(
+    () => getMsUntilNextLife(livesState, nowTick),
+    [livesState, nowTick]
+  );
+
+  const openNoLivesModal = useCallback((afterRestore?: () => void) => {
+    const current = Date.now();
+    setNowTick(current);
+    setLivesState((prev) => syncLivesWithTime(prev, current));
+    setPendingActionAfterLife(() => afterRestore ?? null);
+    setNoLivesModalOpen(true);
+  }, []);
+
+  const handleWatchRewardedAd = useCallback(async () => {
+    if (watchingAd) return;
+    setWatchingAd(true);
+    try {
+      const rewarded = await showRewardedAdForLife();
+      if (rewarded) {
+        const current = Date.now();
+        setNowTick(current);
+        setLivesState((prev) => grantOneLifeFromAd(prev, current));
+        setNoLivesModalOpen(false);
+        const actionToRun = pendingActionAfterLife;
+        setPendingActionAfterLife(null);
+        if (actionToRun) {
+          actionToRun();
+        }
+      }
+    } finally {
+      setWatchingAd(false);
+    }
+  }, [watchingAd, pendingActionAfterLife]);
+
   const goToWelcome = useCallback(() => {
     setReportOpen(false);
     setHelpOpen(false);
+    setNoLivesModalOpen(false);
     setIsDailySession(false);
     setSelectedLevelsGame(null);
     setActiveLevel(null);
@@ -286,6 +380,14 @@ export function App() {
 
   const handleBackNavigation = useCallback(
     (canGoBack = true) => {
+      if (noLivesModalOpen) {
+        if (!watchingAd) {
+          setNoLivesModalOpen(false);
+          setPendingActionAfterLife(null);
+        }
+        return;
+      }
+
       if (reportOpen) {
         setReportOpen(false);
         return;
@@ -324,7 +426,15 @@ export function App() {
       setMetrics({});
       setView('welcome');
     },
-    [view, helpOpen, reportOpen, selectedLevelsGame, isDailySession]
+    [
+      view,
+      helpOpen,
+      reportOpen,
+      noLivesModalOpen,
+      watchingAd,
+      selectedLevelsGame,
+      isDailySession,
+    ]
   );
 
   const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
@@ -367,10 +477,11 @@ export function App() {
     saveLocale(nextLocale);
   };
 
-  // --- Stream: Brain Age Test ---
+  // --- Stream: Brain Age Test (без животи) ---
   const startNewSession = () => {
     setHelpOpen(false);
     setReportOpen(false);
+    setNoLivesModalOpen(false);
     setIsDailySession(false);
     setActiveLevel(null);
     setLevelSummary(null);
@@ -428,21 +539,44 @@ export function App() {
   const openLevelsHub = (gameId: MiniGameId | null = null) => {
     setHelpOpen(false);
     setReportOpen(false);
+    setNoLivesModalOpen(false);
     setIsDailySession(false);
     setSelectedLevelsGame(gameId);
     setView('levels-hub');
   };
 
-  const startLevel = (level: GameLevelConfig, dailyMode = false) => {
-    setHelpOpen(false);
-    setReportOpen(false);
-    setIsDailySession(dailyMode);
-    setSelectedLevelsGame(level.gameId);
-    setActiveLevel(level);
-    setLevelSummary(null);
-    setLevelAttemptId((prev) => prev + 1);
-    setView('level-play');
-  };
+  const startLevel = useCallback(
+    (level: GameLevelConfig, dailyMode = false) => {
+      const current = Date.now();
+      const synced = syncLivesWithTime(livesState, current);
+      setNowTick(current);
+      setLivesState(synced);
+
+      if (synced.lives <= 0) {
+        openNoLivesModal(() => {
+          setHelpOpen(false);
+          setReportOpen(false);
+          setIsDailySession(dailyMode);
+          setSelectedLevelsGame(level.gameId);
+          setActiveLevel(level);
+          setLevelSummary(null);
+          setLevelAttemptId((prev) => prev + 1);
+          setView('level-play');
+        });
+        return;
+      }
+
+      setHelpOpen(false);
+      setReportOpen(false);
+      setIsDailySession(dailyMode);
+      setSelectedLevelsGame(level.gameId);
+      setActiveLevel(level);
+      setLevelSummary(null);
+      setLevelAttemptId((prev) => prev + 1);
+      setView('level-play');
+    },
+    [livesState, openNoLivesModal]
+  );
 
   const handleLevelComplete = (gameMetrics: AnyMiniGameMetrics) => {
     if (!activeLevel) return;
@@ -456,6 +590,14 @@ export function App() {
 
     setLevelsProgress(updatedProgress);
 
+    // Живот се вади само при неуспешен опит (0 звезди) в нивата или дневното предизвикателство
+    const failedAttempt = earnedStars === 0;
+    if (failedAttempt) {
+      const current = Date.now();
+      setNowTick(current);
+      setLivesState((prev) => deductOneLifeOnFail(prev, current));
+    }
+
     if (isDailySession) {
       setDailyRecord((prev) =>
         recordDailyLevelResult(prev, activeLevel.id, earnedStars)
@@ -467,6 +609,7 @@ export function App() {
       earnedStars,
       bestStars,
       metrics: gameMetrics,
+      lostLife: failedAttempt,
     });
     setView('level-result');
   };
@@ -659,10 +802,54 @@ export function App() {
                 flexShrink: 0,
               }}
             >
+              {/* Индикатор за животи + таймер при непълен запас */}
+              <button
+                type="button"
+                onClick={() => openNoLivesModal()}
+                title={
+                  livesState.lives < MAX_LIVES
+                    ? `${t.nextLifeInLabel} ${formatCountdown(msUntilNextLife)}`
+                    : formatText(t.livesLabel, {
+                      lives: livesState.lives,
+                      max: MAX_LIVES,
+                    })
+                }
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  height: '26px',
+                  padding: '0 7px',
+                  borderRadius: '999px',
+                  border:
+                    livesState.lives <= 0
+                      ? '1px solid rgba(248, 113, 113, 0.5)'
+                      : '1px solid rgba(244, 63, 94, 0.35)',
+                  backgroundColor:
+                    livesState.lives <= 0
+                      ? 'rgba(248, 113, 113, 0.16)'
+                      : 'rgba(244, 63, 94, 0.12)',
+                  color: livesState.lives <= 0 ? '#f87171' : '#fda4af',
+                  fontSize: '0.73rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                <span>{livesState.lives > 0 ? '❤️' : '💔'}</span>
+                <span>{livesState.lives}</span>
+                {livesState.lives < MAX_LIVES && (
+                  <span style={{ fontSize: '0.66rem', opacity: 0.9 }}>
+                    {formatCountdown(msUntilNextLife)}
+                  </span>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={handleStartDailyChallenge}
-                title="Daily streak"
+                title={t.dailyStreakTitle}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -793,7 +980,6 @@ export function App() {
                   </select>
                 </div>
               ) : (
-                /* съществуващият SVG бутон за начало */
                 <button
                   type="button"
                   onClick={() => goToWelcome()}
@@ -1137,7 +1323,9 @@ export function App() {
                         >
                           {passed
                             ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`
-                            : formatText(t.dailyLevelShort, { level: lvl.levelNumber })}
+                            : formatText(t.dailyLevelShort, {
+                              level: lvl.levelNumber,
+                            })}
                         </span>
                       </div>
                     );
@@ -1175,58 +1363,6 @@ export function App() {
           </section>
         )}
 
-        {/* --- Mode: Brain Age Test --- */}
-        {view === 'reaction' && (
-          <ReactionGame
-            key={`reaction-${sessionId}`}
-            onComplete={handleReactionComplete}
-            locale={locale}
-          />
-        )}
-
-        {view === 'memory' && (
-          <MemoryGame
-            key={`memory-${sessionId}`}
-            onComplete={handleMemoryComplete}
-            locale={locale}
-          />
-        )}
-
-        {view === 'number-hunt' && (
-          <NumberHuntGame
-            key={`number-hunt-${sessionId}`}
-            onComplete={handleNumberHuntComplete}
-            locale={locale}
-          />
-        )}
-
-        {view === 'stroop' && (
-          <StroopGame
-            key={`stroop-${sessionId}`}
-            onComplete={handleStroopComplete}
-            locale={locale}
-          />
-        )}
-
-        {view === 'math-blitz' && (
-          <MathBlitzGame
-            key={`math-blitz-${sessionId}`}
-            onComplete={handleMathBlitzComplete}
-            locale={locale}
-          />
-        )}
-
-        {view === 'result' && scores && completedSession && (
-          <ResultCard
-            locale={locale}
-            scores={scores}
-            metrics={completedSession}
-            history={history}
-            onPlayAgain={startNewSession}
-          />
-        )}
-
-        {/* --- Mode: Levels games --- */}
         {view === 'levels-hub' && (
           <LevelsScreen
             locale={locale}
@@ -1235,19 +1371,21 @@ export function App() {
             onSelectGame={setSelectedLevelsGame}
             onSelectLevel={(lvl) => startLevel(lvl, false)}
             onBackHome={() => {
-              setSelectedLevelsGame(null);
-              setMetrics({});
-              setView('welcome');
+              if (selectedLevelsGame) {
+                setSelectedLevelsGame(null);
+              } else {
+                goToWelcome();
+              }
             }}
           />
         )}
 
         {view === 'level-play' && activeLevel && (
-          <div
+          <section
             style={{
               display: 'flex',
               flexDirection: 'column',
-              gap: '10px',
+              gap: '8px',
               flex: 1,
             }}
           >
@@ -1257,74 +1395,56 @@ export function App() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   gap: '6px',
-                  padding: '8px 10px',
-                  borderRadius: '12px',
-                  backgroundColor: 'rgba(15, 23, 42, 0.65)',
-                  border: '1px solid rgba(148, 163, 184, 0.16)',
-                  fontSize: '0.76rem',
+                  fontSize: '0.72rem',
+                  color: '#94a3b8',
+                  padding: '6px 10px',
+                  borderRadius: '10px',
+                  backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                  border: '1px solid rgba(148, 163, 184, 0.14)',
                 }}
               >
-                <span>
-                  <strong style={{ color: '#fbbf24' }}>★</strong>{' '}
-                  {activeLevelStarsInfo.oneStar}
-                </span>
-                <span>
-                  <strong style={{ color: '#fbbf24' }}>★★</strong>{' '}
-                  {activeLevelStarsInfo.twoStars}
-                </span>
-                <span>
-                  <strong style={{ color: '#fbbf24' }}>★★★</strong>{' '}
-                  {activeLevelStarsInfo.threeStars}
-                </span>
+                <span>★ {activeLevelStarsInfo.oneStar}</span>
+                <span>★★ {activeLevelStarsInfo.twoStars}</span>
+                <span>★★★ {activeLevelStarsInfo.threeStars}</span>
               </div>
             )}
 
             {activeLevel.gameId === 'reaction' && (
               <ReactionGame
-                key={`lvl-${activeLevel.id}-${levelAttemptId}`}
-                onComplete={handleLevelComplete}
+                key={`lvl-reaction-${activeLevel.id}-${levelAttemptId}`}
                 locale={locale}
-                totalRounds={activeLevel.params.rounds}
+                onComplete={handleLevelComplete}
               />
             )}
-
             {activeLevel.gameId === 'memory' && (
               <MemoryGame
-                key={`lvl-${activeLevel.id}-${levelAttemptId}`}
-                onComplete={handleLevelComplete}
+                key={`lvl-memory-${activeLevel.id}-${levelAttemptId}`}
                 locale={locale}
-                totalRounds={activeLevel.params.rounds}
-                previewMs={activeLevel.params.previewMs}
+                onComplete={handleLevelComplete}
               />
             )}
-
             {activeLevel.gameId === 'number-hunt' && (
               <NumberHuntGame
-                key={`lvl-${activeLevel.id}-${levelAttemptId}`}
-                onComplete={handleLevelComplete}
+                key={`lvl-number-hunt-${activeLevel.id}-${levelAttemptId}`}
                 locale={locale}
-                gridSize={activeLevel.params.gridSize}
+                onComplete={handleLevelComplete}
               />
             )}
-
             {activeLevel.gameId === 'stroop' && (
               <StroopGame
-                key={`lvl-${activeLevel.id}-${levelAttemptId}`}
-                onComplete={handleLevelComplete}
+                key={`lvl-stroop-${activeLevel.id}-${levelAttemptId}`}
                 locale={locale}
-                totalRounds={activeLevel.params.rounds}
+                onComplete={handleLevelComplete}
               />
             )}
-
             {activeLevel.gameId === 'math-blitz' && (
               <MathBlitzGame
-                key={`lvl-${activeLevel.id}-${levelAttemptId}`}
-                onComplete={handleLevelComplete}
+                key={`lvl-math-blitz-${activeLevel.id}-${levelAttemptId}`}
                 locale={locale}
-                totalRounds={activeLevel.params.rounds}
+                onComplete={handleLevelComplete}
               />
             )}
-          </div>
+          </section>
         )}
 
         {view === 'level-result' && levelSummary && (
@@ -1365,10 +1485,26 @@ export function App() {
               </div>
 
               <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-                {formatText(t.levelBestStars, {
+                {formatText(t.levelBestStars ?? 'Рекорд за нивото: {best}/3 ★', {
                   best: levelSummary.bestStars,
                 })}
               </div>
+
+              {levelSummary.lostLife && (
+                <div
+                  style={{
+                    marginTop: '6px',
+                    fontSize: '0.78rem',
+                    fontWeight: 700,
+                    color: '#f87171',
+                  }}
+                >
+                  {formatText(t.lostLifeNotice, {
+                    lives: livesState.lives,
+                    max: MAX_LIVES,
+                  })}
+                </div>
+              )}
             </div>
 
             {isDailySession && (
@@ -1480,7 +1616,7 @@ export function App() {
                   className="btn-primary"
                   onClick={() => startLevel(nextLevelInGame, false)}
                 >
-                  {formatText(t.nextLevelCta, {
+                  {formatText(t.nextLevelCta ?? 'Следващо ниво ({level})', {
                     level: nextLevelInGame.levelNumber,
                   })}
                 </button>
@@ -1525,27 +1661,168 @@ export function App() {
               >
                 {isDailySession
                   ? t.homeButton
-                  : (t.backToLevels)}
+                  : (t.backToLevels ?? 'Към нивата')}
               </button>
             </div>
           </section>
         )}
 
+        {view === 'reaction' && (
+          <ReactionGame
+            key={`reaction-${sessionId}`}
+            locale={locale}
+            onComplete={handleReactionComplete}
+          />
+        )}
+
+        {view === 'memory' && (
+          <MemoryGame
+            key={`memory-${sessionId}`}
+            locale={locale}
+            onComplete={handleMemoryComplete}
+          />
+        )}
+
+        {view === 'number-hunt' && (
+          <NumberHuntGame
+            key={`number-hunt-${sessionId}`}
+            locale={locale}
+            onComplete={handleNumberHuntComplete}
+          />
+        )}
+
+        {view === 'stroop' && (
+          <StroopGame
+            key={`stroop-${sessionId}`}
+            locale={locale}
+            onComplete={handleStroopComplete}
+          />
+        )}
+
+        {view === 'math-blitz' && (
+          <MathBlitzGame
+            key={`math-blitz-${sessionId}`}
+            locale={locale}
+            onComplete={handleMathBlitzComplete}
+          />
+        )}
+
+        {view === 'result' && completedSession && scores && (
+          <ResultCard
+            locale={locale}
+            scores={scores}
+            metrics={completedSession}
+            history={history}
+            onPlayAgain={startNewSession}
+          />
+        )}
+
+        {noLivesModalOpen && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(2, 6, 23, 0.78)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+              zIndex: 50,
+            }}
+          >
+            <div
+              className="card"
+              style={{
+                width: '100%',
+                maxWidth: '350px',
+                padding: '18px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: '1.6rem' }}>
+                {livesState.lives > 0 ? '❤️' : '💔'}
+              </div>
+
+              <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
+                {livesState.lives > 0
+                  ? formatText(t.livesLabel, {
+                    lives: livesState.lives,
+                    max: MAX_LIVES,
+                  })
+                  : t.noLivesTitle}
+              </h2>
+
+              {livesState.lives < MAX_LIVES ? (
+                <>
+                  <p style={{ margin: 0, fontSize: '0.84rem', color: '#94a3b8' }}>
+                    {t.nextLifeInLabel}
+                  </p>
+                  <div
+                    style={{
+                      fontSize: '1.45rem',
+                      fontWeight: 800,
+                      color: '#38bdf8',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {formatCountdown(msUntilNextLife)}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={watchingAd}
+                    onClick={handleWatchRewardedAd}
+                  >
+                    {watchingAd ? t.loadingAdLabel : t.watchAdForLifeCta}
+                  </button>
+                </>
+              ) : (
+                <p style={{ margin: 0, fontSize: '0.84rem', color: '#94a3b8' }}>
+                  {t.livesFullLabel}
+                </p>
+              )}
+
+              <button
+                type="button"
+                disabled={watchingAd}
+                onClick={() => {
+                  setNoLivesModalOpen(false);
+                  setPendingActionAfterLife(null);
+                }}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid rgba(148, 163, 184, 0.22)',
+                  color: '#94a3b8',
+                  borderRadius: '12px',
+                  padding: '9px 12px',
+                  cursor: watchingAd ? 'not-allowed' : 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                {t.closeModalButton}
+              </button>
+            </div>
+          </div>
+        )}
+
         <HelpModal
           open={helpOpen}
-          onClose={() => setHelpOpen(false)}
-          context={helpContext}
           locale={locale}
+          context={helpContext}
+          onClose={() => setHelpOpen(false)}
         />
 
         <ReportIssueModal
           open={reportOpen}
-          onClose={() => setReportOpen(false)}
           locale={locale}
           view={view}
           selectedGame={selectedLevelsGame}
           activeLevel={activeLevel}
           supportEmail={SUPPORT_EMAIL}
+          onClose={() => setReportOpen(false)}
         />
       </main>
     </div>
