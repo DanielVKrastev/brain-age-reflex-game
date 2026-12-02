@@ -231,7 +231,6 @@ function buildLevelResultMetrics(
     return items;
   }
 
-  // math-blitz
   const items: LevelResultMetricItem[] = [];
   const accuracy = getNumericField(gameMetrics, ['accuracy']);
   const avgAnswerMs = getNumericField(gameMetrics, ['avgAnswerMs']);
@@ -264,7 +263,6 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [reportOpen, setReportOpen] = useState<boolean>(false);
 
-  // Състояние за животите
   const [livesState, setLivesState] = useState<LivesState>(() =>
     loadLivesState()
   );
@@ -275,7 +273,6 @@ export function App() {
     (() => void) | null
   >(null);
 
-  // Състояние за режима с нива по игри
   const [levelsProgress, setLevelsProgress] = useState<LevelsProgressMap>(() =>
     loadLevelsProgress()
   );
@@ -297,7 +294,6 @@ export function App() {
     () => mapViewToHelpContext(view, activeLevel),
     [view, activeLevel]
   );
-
 
   useEffect(() => {
     saveLivesState(livesState);
@@ -486,7 +482,6 @@ export function App() {
     saveLocale(nextLocale);
   };
 
-  // --- Stream: Brain Age Test (без животи) ---
   const startNewSession = () => {
     setHelpOpen(false);
     setSettingsOpen(false);
@@ -545,7 +540,6 @@ export function App() {
     setView('result');
   };
 
-  // --- Stream: Levels in games ---
   const openLevelsHub = (gameId: MiniGameId | null = null) => {
     setHelpOpen(false);
     setSettingsOpen(false);
@@ -603,7 +597,6 @@ export function App() {
 
     setLevelsProgress(updatedProgress);
 
-    // Живот се вади само при неуспешен опит (0 звезди) в нивата или дневното предизвикателство
     const failedAttempt = earnedStars === 0;
     if (failedAttempt) {
       const current = Date.now();
@@ -637,7 +630,6 @@ export function App() {
     );
   }, [levelSummary]);
 
-  // --- Stream: Daily Challenge ---
   const dailyLevels = useMemo(
     () => getDailyChallengeLevels(dailyRecord.dateKey),
     [dailyRecord.dateKey]
@@ -775,21 +767,61 @@ export function App() {
       aria-label={t.helpButtonLabel}
       title={t.helpButtonLabel}
       style={{
-        width: '28px',
-        height: '28px',
+        width: '30px',
+        height: '30px',
         borderRadius: '9px',
         border: '1px solid rgba(56, 189, 248, 0.32)',
         backgroundColor: '#172033',
         color: '#38bdf8',
-        fontSize: '0.86rem',
+        fontSize: '0.9rem',
         fontWeight: 800,
         cursor: 'pointer',
         flexShrink: 0,
+        padding: 0,
       }}
     >
       ?
     </button>
   );
+
+  const renderHomeButton = () =>
+    view !== 'welcome' ? (
+      <button
+        type="button"
+        onClick={() => goToWelcome()}
+        title={t.homeButton}
+        aria-label={t.homeButton}
+        style={{
+          width: '30px',
+          height: '30px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#172033',
+          border: '1px solid rgba(148, 163, 184, 0.22)',
+          color: '#cbd5e1',
+          borderRadius: '9px',
+          cursor: 'pointer',
+          padding: 0,
+          flexShrink: 0,
+        }}
+      >
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+        </svg>
+      </button>
+    ) : null;
 
   return (
     <div className="app-shell">
@@ -799,46 +831,71 @@ export function App() {
             display: 'flex',
             flexDirection: 'column',
             gap: '10px',
-            marginBottom: '14px',
+            marginBottom: '12px',
           }}
         >
+          {/* one row: title -> strike -> health -> stars -> settings */}
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              gap: '6px',
+              gap: '7px',
+              minWidth: 0,
             }}
           >
-            <div
+            <span
+              title={t.appTitle}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
+                fontWeight: 800,
+                letterSpacing: '-0.02em',
+                fontSize: 'clamp(0.9rem, 3.6vw, 1.06rem)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
                 minWidth: 0,
+                flex: '1 1 auto',
               }}
             >
-              <span
-                style={{
-                  fontWeight: 800,
-                  letterSpacing: '-0.02em',
-                  fontSize: 'clamp(0.92rem, 3.8vw, 1.05rem)',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                {t.appTitle}
-              </span>
-            </div>
+              {t.appTitle}
+            </span>
 
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '5px',
+                gap: '6px',
                 flexShrink: 0,
               }}
             >
-              {/* Индикатор за животи + таймер при непълен запас */}
+              <button
+                type="button"
+                onClick={handleStartDailyChallenge}
+                title={t.dailyStreakTitle}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  height: '28px',
+                  padding: '0 8px',
+                  borderRadius: '999px',
+                  border: dailyRecord.completedToday
+                    ? '1px solid rgba(251, 146, 60, 0.45)'
+                    : '1px solid rgba(148, 163, 184, 0.22)',
+                  backgroundColor: dailyRecord.completedToday
+                    ? 'rgba(251, 146, 60, 0.14)'
+                    : 'rgba(148, 163, 184, 0.08)',
+                  color: dailyRecord.completedToday ? '#fb923c' : '#cbd5e1',
+                  fontSize: '0.78rem',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <span>🔥</span>
+                <span>{dailyRecord.currentStreak}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => openNoLivesModal()}
@@ -854,8 +911,8 @@ export function App() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '3px',
-                  height: '26px',
-                  padding: '0 7px',
+                  height: '28px',
+                  padding: '0 8px',
                   borderRadius: '999px',
                   border:
                     livesState.lives <= 0
@@ -866,7 +923,7 @@ export function App() {
                       ? 'rgba(248, 113, 113, 0.16)'
                       : 'rgba(244, 63, 94, 0.12)',
                   color: livesState.lives <= 0 ? '#f87171' : '#fda4af',
-                  fontSize: '0.73rem',
+                  fontSize: '0.78rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -875,39 +932,6 @@ export function App() {
               >
                 <span>{livesState.lives > 0 ? '❤️' : '💔'}</span>
                 <span>{livesState.lives}</span>
-                {livesState.lives < MAX_LIVES && (
-                  <span style={{ fontSize: '0.66rem', opacity: 0.9 }}>
-                    {formatCountdown(msUntilNextLife)}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleStartDailyChallenge}
-                title={t.dailyStreakTitle}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '3px',
-                  height: '26px',
-                  padding: '0 7px',
-                  borderRadius: '999px',
-                  border: dailyRecord.completedToday
-                    ? '1px solid rgba(251, 146, 60, 0.45)'
-                    : '1px solid rgba(148, 163, 184, 0.22)',
-                  backgroundColor: dailyRecord.completedToday
-                    ? 'rgba(251, 146, 60, 0.14)'
-                    : 'rgba(148, 163, 184, 0.08)',
-                  color: dailyRecord.completedToday ? '#fb923c' : '#cbd5e1',
-                  fontSize: '0.74rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <span>🔥</span>
-                <span>{dailyRecord.currentStreak}</span>
               </button>
 
               <button
@@ -917,13 +941,13 @@ export function App() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '3px',
-                  height: '26px',
-                  padding: '0 7px',
+                  height: '28px',
+                  padding: '0 8px',
                   borderRadius: '999px',
                   border: '1px solid rgba(251, 191, 36, 0.35)',
                   backgroundColor: 'rgba(251, 191, 36, 0.12)',
                   color: '#fbbf24',
-                  fontSize: '0.74rem',
+                  fontSize: '0.78rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -935,65 +959,30 @@ export function App() {
                 </span>
               </button>
 
-              {/* Бутон Настройки (език + сигнал за грешка вътре в модала) */}
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
                 aria-label="Настройки"
                 title="Настройки"
                 style={{
-                  width: '28px',
-                  height: '28px',
+                  width: '30px',
+                  height: '30px',
                   borderRadius: '9px',
                   border: '1px solid rgba(148, 163, 184, 0.22)',
                   backgroundColor: '#172033',
                   color: '#e2e8f0',
-                  fontSize: '0.88rem',
+                  fontSize: '0.9rem',
                   fontWeight: 800,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  padding: 0,
+                  flexShrink: 0,
                 }}
               >
                 ⚙️
               </button>
-
-              {view !== 'welcome' && (
-                <button
-                  type="button"
-                  onClick={() => goToWelcome()}
-                  title={t.homeButton}
-                  aria-label={t.homeButton}
-                  style={{
-                    width: '28px',
-                    height: '28px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: '#172033',
-                    border: '1px solid rgba(148, 163, 184, 0.22)',
-                    color: '#cbd5e1',
-                    borderRadius: '9px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 10.5L12 3l9 7.5" />
-                    <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
-                  </svg>
-                </button>
-              )}
             </div>
           </div>
 
@@ -1028,18 +1017,21 @@ export function App() {
                   />
                 ))}
               </div>
-              {renderHelpButton()}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {renderHelpButton()}
+                {renderHomeButton()}
+              </div>
             </div>
           )}
 
-          {view === 'level-play' && activeLevel && (
+{view === 'level-play' && activeLevel && (
             <div
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '8px',
-                fontSize: '0.82rem',
+                fontSize: '0.84rem',
                 color: '#38bdf8',
                 fontWeight: 700,
               }}
@@ -1048,14 +1040,16 @@ export function App() {
                 {isDailySession ? '⚡ ' : ''}
                 {gameTitleById[activeLevel.gameId]}
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span>
                   {formatText(t.levelLabel, { level: activeLevel.levelNumber })}
                 </span>
                 {renderHelpButton()}
+                {renderHomeButton()}
               </div>
             </div>
           )}
+
         </header>
 
         {view === 'welcome' && (
@@ -1066,7 +1060,6 @@ export function App() {
               flex: 1,
             }}
           >
-            {/* Middle block (vertically centered): introduction + buttons + history */}
             <div
               style={{
                 display: 'flex',
@@ -1206,7 +1199,6 @@ export function App() {
               )}
             </div>
 
-            {/* At the very bottom: just the daily challenge */}
             {dailyLevels.length > 0 && (
               <div
                 className="card"
@@ -1705,7 +1697,6 @@ export function App() {
           />
         )}
 
-        {/* Отделен модал Настройки (език + сигнал за грешка) */}
         {settingsOpen && (
           <div
             style={{
