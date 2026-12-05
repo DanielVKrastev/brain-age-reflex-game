@@ -275,6 +275,25 @@ export function LevelResultScreen({
             ? t.homeButton
             : (t.backToLevels ?? 'Към нивата')}
         </button>
+
+        {!isDailySession && (
+          <button
+            type="button"
+            onClick={onGoHome}
+            style={{
+              background: 'transparent',
+              border: '1px solid rgba(148, 163, 184, 0.14)',
+              color: '#64748b',
+              borderRadius: '12px',
+              padding: '9px 14px',
+              fontSize: '0.86rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            {t.homeButton}
+          </button>
+        )}
       </div>
     </section>
   );
