@@ -297,13 +297,21 @@ export function App() {
 
       if (view === 'level-play' || view === 'level-result') {
         setLevelSummary(null);
+
         if (isDailySession) {
           setIsDailySession(false);
           setActiveLevel(null);
           setView('welcome');
           return;
         }
-        setView('levels-hub');
+
+        if (!backAdInFlightRef.current) {
+          backAdInFlightRef.current = true;
+          void showInterstitialAdEveryTwoLevels().finally(() => {
+            backAdInFlightRef.current = false;
+            setView('levels-hub');
+          });
+        }
         return;
       }
 
@@ -329,6 +337,7 @@ export function App() {
   );
 
   const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
+  const backAdInFlightRef = useRef(false);
 
   useEffect(() => {
     backHandlerRef.current = handleBackNavigation;
