@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { getStarTargetsForLevel } from '../data/levelsConfig';
 import { formatText, getTranslations, type AppLocale } from '../i18n/translations';
 import type { AnyMiniGameMetrics, GameLevelConfig, MiniGameId, StarRating } from '../types/levels';
@@ -29,8 +29,8 @@ interface LevelResultScreenProps {
   isDailySession: boolean;
   dailyInfo?: DailyResultInfo;
   nextLevelInGame: GameLevelConfig | null;
-  onStartLevel: (level: GameLevelConfig, dailyMode: boolean) => void;
-  onBackToLevels: (gameId: MiniGameId) => void;
+  onStartLevel: (level: GameLevelConfig, dailyMode: boolean) => void | Promise<void>;
+  onBackToLevels: (gameId: MiniGameId) => void | Promise<void>;
   onGoHome: () => void;
 }
 
@@ -47,6 +47,7 @@ export function LevelResultScreen({
   onGoHome,
 }: LevelResultScreenProps) {
   const t = useMemo(() => getTranslations(locale), [locale]);
+  const [showingTransitionAd, setShowingTransitionAd] = useState(false);
 
   const starsInfo = useMemo(
     () => getStarTargetsForLevel(summary.level),
@@ -60,6 +61,16 @@ export function LevelResultScreen({
 
   const canAdvanceInNormalLevels =
     !isDailySession && nextLevelInGame !== null && summary.earnedStars >= 1;
+
+  const runWithTransitionGuard = async (action: () => void | Promise<void>) => {
+    if (showingTransitionAd) return;
+    setShowingTransitionAd(true);
+    try {
+      await action();
+    } finally {
+      setShowingTransitionAd(false);
+    }
+  };
 
   return (
     <section
@@ -216,7 +227,12 @@ export function LevelResultScreen({
           <button
             type="button"
             className="btn-primary"
-            onClick={() => onStartLevel(dailyInfo.nextLevel!, true)}
+            disabled={showingTransitionAd}
+            onClick={() =>
+              void runWithTransitionGuard(() =>
+                onStartLevel(dailyInfo.nextLevel!, true)
+              )
+            }
           >
             {formatText(t.dailyNextLevelCta, {
               game: gameTitleById[dailyInfo.nextLevel.gameId],
@@ -228,17 +244,29 @@ export function LevelResultScreen({
           <button
             type="button"
             className="btn-primary"
-            onClick={() => onStartLevel(nextLevelInGame, false)}
+            disabled={showingTransitionAd}
+            onClick={() =>
+              void runWithTransitionGuard(() =>
+                onStartLevel(nextLevelInGame, false)
+              )
+            }
           >
-            {formatText(t.nextLevelCta ?? 'Следващо ниво ({level})', {
-              level: nextLevelInGame.levelNumber,
-            })}
+            {showingTransitionAd
+              ? t.loadingAdLabel
+              : formatText(t.nextLevelCta ?? 'Следващо ниво ({level})', {
+                  level: nextLevelInGame.levelNumber,
+                })}
           </button>
         )}
 
         <button
           type="button"
-          onClick={() => onStartLevel(summary.level, isDailySession)}
+          disabled={showingTransitionAd}
+          onClick={() =>
+            void runWithTransitionGuard(() =>
+              onStartLevel(summary.level, isDailySession)
+            )
+          }
           style={{
             background: 'rgba(30, 41, 59, 0.85)',
             border: '1px solid rgba(148, 163, 184, 0.25)',
@@ -246,7 +274,7 @@ export function LevelResultScreen({
             borderRadius: '12px',
             padding: '11px 14px',
             fontWeight: 700,
-            cursor: 'pointer',
+            cursor: showingTransitionAd ? 'not-allowed' : 'pointer',
           }}
         >
           {t.playAgain ?? 'Играй отново'}
@@ -254,11 +282,14 @@ export function LevelResultScreen({
 
         <button
           type="button"
+          disabled={showingTransitionAd}
           onClick={() => {
             if (isDailySession) {
               onGoHome();
             } else {
-              onBackToLevels(summary.level.gameId);
+              void runWithTransitionGuard(() =>
+                onBackToLevels(summary.level.gameId)
+              );
             }
           }}
           style={{
@@ -268,17 +299,20 @@ export function LevelResultScreen({
             borderRadius: '12px',
             padding: '10px 14px',
             fontWeight: 600,
-            cursor: 'pointer',
+            cursor: showingTransitionAd ? 'not-allowed' : 'pointer',
           }}
         >
           {isDailySession
             ? t.homeButton
-            : (t.backToLevels ?? 'Към нивата')}
+            : showingTransitionAd
+              ? t.loadingAdLabel
+              : (t.backToLevels ?? 'Към нивата')}
         </button>
 
         {!isDailySession && (
           <button
             type="button"
+            disabled={showingTransitionAd}
             onClick={onGoHome}
             style={{
               background: 'transparent',
@@ -288,7 +322,7 @@ export function LevelResultScreen({
               padding: '9px 14px',
               fontSize: '0.86rem',
               fontWeight: 600,
-              cursor: 'pointer',
+              cursor: showingTransitionAd ? 'not-allowed' : 'pointer',
             }}
           >
             {t.homeButton}

@@ -65,6 +65,10 @@ import {
   recordDailyLevelResult,
   type DailyChallengeRecord,
 } from './utils/dailyChallenge';
+import {
+  recordLevelCompletedForInterstitial,
+  showInterstitialAdEveryTwoLevels,
+} from './utils/interstitialAd';
 import { LevelResultScreen } from './components/LevelResultScreen';
 import { AppHeader } from './components/AppHeader';
 import { SettingsModal } from './components/SettingsModal';
@@ -253,6 +257,11 @@ export function App() {
     setMetrics({});
     setView('welcome');
   }, []);
+
+  const handleLevelResultGoHome = useCallback(async () => {
+    await showInterstitialAdEveryTwoLevels();
+    goToWelcome();
+  }, [goToWelcome]);
 
   const handleBackNavigation = useCallback(
     (canGoBack = true) => {
@@ -485,6 +494,8 @@ export function App() {
       setDailyRecord((prev) =>
         recordDailyLevelResult(prev, activeLevel.id, earnedStars)
       );
+    } else {
+      recordLevelCompletedForInterstitial();
     }
 
     setLevelSummary({
@@ -496,6 +507,27 @@ export function App() {
     });
     setView('level-result');
   };
+
+  const handleLevelResultStart = useCallback(
+    async (lvl: GameLevelConfig, dailyMode: boolean) => {
+      const isReplaySameLevel =
+        Boolean(levelSummary) && lvl.id === levelSummary?.level.id;
+
+      if (!dailyMode && !isReplaySameLevel) {
+        await showInterstitialAdEveryTwoLevels();
+      }
+      startLevel(lvl, dailyMode);
+    },
+    [levelSummary, startLevel]
+  );
+
+  const handleLevelResultBackToLevels = useCallback(
+    async (gameId: MiniGameId) => {
+      await showInterstitialAdEveryTwoLevels();
+      openLevelsHub(gameId);
+    },
+    []
+  );
 
   const nextLevelInGame: GameLevelConfig | null = useMemo(() => {
     if (!levelSummary) return null;
@@ -760,9 +792,9 @@ export function App() {
               nextLevel: nextDailyLevelAfterCurrent,
             }}
             nextLevelInGame={nextLevelInGame}
-            onStartLevel={startLevel}
-            onBackToLevels={(gameId) => openLevelsHub(gameId)}
-            onGoHome={goToWelcome}
+            onStartLevel={handleLevelResultStart}
+            onBackToLevels={handleLevelResultBackToLevels}
+            onGoHome={handleLevelResultGoHome}
           />
         )}
 
