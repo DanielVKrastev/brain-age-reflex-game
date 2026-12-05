@@ -52,6 +52,7 @@ export interface TranslationDictionary {
     titleBalancedRhythm: string;
     titleCalmPace: string;
     titleNeedsWarmup: string;
+    settingsTitle: string;
 
     // MemoryGame
     readyForMemory: string;
@@ -297,6 +298,7 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         livesFullLabel: 'Животите ти са на максимум.',
         closeModalButton: 'Затвори',
         lostLifeNotice: '💔 -1 ❤️ ({lives}/{max})',
+        settingsTitle: 'Настройки',
     },
     en: {
         appTitle: 'Brain Age & Reflex',
@@ -439,6 +441,7 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         livesFullLabel: 'Your lives are full.',
         closeModalButton: 'Close',
         lostLifeNotice: '💔 -1 ❤️ ({lives}/{max})',
+        settingsTitle: 'Settings',
     },
     de: {
         appTitle: 'Brain Age & Reflex',
