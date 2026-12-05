@@ -442,7 +442,7 @@ export function App() {
     ]
   );
 
-  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => {});
+  const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
 
   useEffect(() => {
     backHandlerRef.current = handleBackNavigation;
@@ -903,9 +903,9 @@ export function App() {
                   livesState.lives < MAX_LIVES
                     ? `${t.nextLifeInLabel} ${formatCountdown(msUntilNextLife)}`
                     : formatText(t.livesLabel, {
-                        lives: livesState.lives,
-                        max: MAX_LIVES,
-                      })
+                      lives: livesState.lives,
+                      max: MAX_LIVES,
+                    })
                 }
                 style={{
                   display: 'inline-flex',
@@ -1024,7 +1024,7 @@ export function App() {
             </div>
           )}
 
-{view === 'level-play' && activeLevel && (
+          {view === 'level-play' && activeLevel && (
             <div
               style={{
                 display: 'flex',
@@ -1310,8 +1310,8 @@ export function App() {
                           {passed
                             ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`
                             : formatText(t.dailyLevelShort, {
-                                level: lvl.levelNumber,
-                              })}
+                              level: lvl.levelNumber,
+                            })}
                         </span>
                       </div>
                     );
@@ -1339,9 +1339,9 @@ export function App() {
                     ? t.dailyCompletedCta
                     : dailyProgressSummary.completedCount > 0
                       ? formatText(t.dailyContinueCta, {
-                          completed: dailyProgressSummary.completedCount,
-                          total: dailyProgressSummary.totalCount,
-                        })
+                        completed: dailyProgressSummary.completedCount,
+                        total: dailyProgressSummary.totalCount,
+                      })
                       : t.dailyStartCta}
                 </button>
               </div>
@@ -1508,9 +1508,9 @@ export function App() {
                   {dailyRecord.completedToday
                     ? t.dailyCompletedBanner
                     : formatText(t.dailyProgressLabel, {
-                        completed: dailyProgressSummary.completedCount,
-                        total: dailyProgressSummary.totalCount,
-                      })}
+                      completed: dailyProgressSummary.completedCount,
+                      total: dailyProgressSummary.totalCount,
+                    })}
                 </span>
                 <strong style={{ color: '#fb923c' }}>
                   🔥 {dailyRecord.currentStreak}
@@ -1590,17 +1590,19 @@ export function App() {
                 </button>
               )}
 
-              {!isDailySession && nextLevelInGame && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => startLevel(nextLevelInGame, false)}
-                >
-                  {formatText(t.nextLevelCta ?? 'Следващо ниво ({level})', {
-                    level: nextLevelInGame.levelNumber,
-                  })}
-                </button>
-              )}
+              {!isDailySession &&
+                nextLevelInGame &&
+                levelSummary.earnedStars >= 1 && (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => startLevel(nextLevelInGame, false)}
+                  >
+                    {formatText(t.nextLevelCta ?? 'Следващо ниво ({level})', {
+                      level: nextLevelInGame.levelNumber,
+                    })}
+                  </button>
+                )}
 
               <button
                 type="button"
@@ -1852,9 +1854,9 @@ export function App() {
               <h2 style={{ margin: 0, fontSize: '1.12rem' }}>
                 {livesState.lives > 0
                   ? formatText(t.livesLabel, {
-                      lives: livesState.lives,
-                      max: MAX_LIVES,
-                    })
+                    lives: livesState.lives,
+                    max: MAX_LIVES,
+                  })
                   : t.noLivesTitle}
               </h2>
 
