@@ -1,11 +1,24 @@
+import { Capacitor } from '@capacitor/core';
+import {
+    AdMob,
+    RewardAdPluginEvents,
+    type RewardAdOptions,
+} from '@capacitor-community/admob';
+
 export const MAX_LIVES = 5;
 export const REGEN_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes for +1 health
 const LIVES_STORAGE_KEY = 'brain_age_lives_v1';
+
+// Official Google test Rewarded Ad Unit ID for Android
+const TEST_REWARDED_AD_UNIT_ID = 'ca-app-pub-3940256099942544/5224354917';
 
 export interface LivesState {
     lives: number;
     lastRegenAt: number | null;
 }
+
+let admobInitialized = false;
+let adOperationQueue: Promise<unknown> = Promise.resolve();
 
 export function getDefaultLivesState(): LivesState {
     return {
@@ -116,14 +129,93 @@ export function grantOneLifeFromAd(state: LivesState, now = Date.now()): LivesSt
     };
 }
 
-/**
- * тук реален Rewarded Ad SDK (напр. AdMob / Capacitor plugin).
- * Трябва да върне `true` само когато потребителят е получил награда.
- */
+function getRewardedAdUnitId(): string {
+    const envId = (import.meta.env.VITE_ADMOB_REWARDED_ID as string | undefined)?.trim();
+    return envId && envId.length > 0 ? envId : TEST_REWARDED_AD_UNIT_ID;
+}
+
+async function ensureAdMobReady(): Promise<void> {
+    if (admobInitialized) return;
+    await AdMob.initialize();
+    admobInitialized = true;
+}
+
+function runSerializedAdTask<T>(task: () => Promise<T>): Promise<T> {
+    const next = adOperationQueue.then(task, task);
+    adOperationQueue = next.then(
+        () => undefined,
+        () => undefined
+    );
+    return next;
+}
+
 export async function showRewardedAdForLife(): Promise<boolean> {
-    return new Promise<boolean>((resolve) => {
-        window.setTimeout(() => {
-            resolve(true);
-        }, 900);
+    if (!Capacitor.isNativePlatform()) {
+        return new Promise<boolean>((resolve) => {
+            window.setTimeout(() => {
+                resolve(true);
+            }, 900);
+        });
+    }
+
+    return runSerializedAdTask(async () => {
+        const options: RewardAdOptions = {
+            adId: getRewardedAdUnitId(),
+        };
+
+        try {
+            await ensureAdMobReady();
+
+            return await new Promise<boolean>((resolve) => {
+                let settled = false;
+                let earnedReward = false;
+                const listeners: Array<{ remove: () => Promise<void> }> = [];
+
+                const finish = (granted: boolean) => {
+                    if (settled) return;
+                    settled = true;
+                    void Promise.allSettled(listeners.map((l) => l.remove())).finally(() => {
+                        resolve(granted);
+                    });
+                };
+
+                const attachAndShow = async () => {
+                    try {
+                        listeners.push(
+                            await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+                                earnedReward = true;
+                            })
+                        );
+
+                        listeners.push(
+                            await AdMob.addListener(RewardAdPluginEvents.Dismissed, () => {
+                                finish(earnedReward);
+                            })
+                        );
+
+                        listeners.push(
+                            await AdMob.addListener(RewardAdPluginEvents.FailedToLoad, () => {
+                                finish(false);
+                            })
+                        );
+
+                        listeners.push(
+                            await AdMob.addListener(RewardAdPluginEvents.FailedToShow, () => {
+                                finish(false);
+                            })
+                        );
+
+                        await AdMob.prepareRewardVideoAd(options);
+                        await AdMob.showRewardVideoAd();
+                    } catch {
+                        finish(false);
+                    }
+                };
+
+                void attachAndShow();
+            });
+        } catch {
+            return false;
+        }
     });
 }
