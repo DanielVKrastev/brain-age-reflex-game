@@ -10,6 +10,13 @@ import { HelpModal, type HelpContextKey } from './components/HelpModal';
 import { LevelsScreen } from './components/LevelsScreen';
 import { ReportIssueModal } from './components/ReportIssueModal';
 import { ResultCard } from './components/ResultCard';
+import { APP_VERSION_NAME } from './config/appRelease';
+import { WhatsNewModal } from './components/WhatsNewModal';
+import {
+  checkPlayStoreUpdate,
+  triggerPlayStoreUpdate,
+  type PlayUpdateStatus,
+} from './utils/appUpdateCheck';
 import {
   evaluateStarsForLevel,
   GAME_LEVELS,
@@ -78,6 +85,8 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 const SUPPORT_EMAIL =
   (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() ||
   'support@krastevdev.com';
+
+const LAST_SEEN_VERSION_KEY = 'last_seen_app_version';
 
 interface PartialSessionMetrics {
   reaction?: ReactionMetrics;
@@ -175,6 +184,49 @@ export function App() {
     () => mapViewToHelpContext(view, activeLevel),
     [view, activeLevel]
   );
+
+  const [whatsNewOpen, setWhatsNewOpen] = useState<boolean>(() => {
+    try {
+      const lastSeen = window.localStorage.getItem(LAST_SEEN_VERSION_KEY);
+      return lastSeen !== APP_VERSION_NAME;
+    } catch {
+      return false;
+    }
+  });
+  const [updateStatus, setUpdateStatus] = useState<PlayUpdateStatus>({
+    updateAvailable: false,
+  });
+  const [isBackAdLoading, setIsBackAdLoading] = useState(false);
+  const backAdInFlightRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+
+    void checkPlayStoreUpdate().then((status) => {
+      if (!active) return;
+      setUpdateStatus(status);
+      if (status.updateAvailable) {
+        setWhatsNewOpen(true);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCloseWhatsNew = useCallback(() => {
+    setWhatsNewOpen(false);
+    try {
+      window.localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION_NAME);
+    } catch {
+      // Игнорираме ограничения на storage
+    }
+  }, []);
+
+  const handleTriggerPlayStoreUpdate = useCallback(() => {
+    void triggerPlayStoreUpdate();
+  }, []);
 
   useEffect(() => {
     saveLivesState(livesState);
@@ -307,10 +359,16 @@ export function App() {
 
         if (!backAdInFlightRef.current) {
           backAdInFlightRef.current = true;
-          void showInterstitialAdEveryTwoLevels().finally(() => {
-            backAdInFlightRef.current = false;
-            setView('levels-hub');
-          });
+          setIsBackAdLoading(true);
+          void showInterstitialAdEveryTwoLevels()
+            .catch(() => {
+              // Продължаваме навигацията дори при грешка с рекламата
+            })
+            .finally(() => {
+              setIsBackAdLoading(false);
+              backAdInFlightRef.current = false;
+              setView('levels-hub');
+            });
         }
         return;
       }
@@ -337,7 +395,6 @@ export function App() {
   );
 
   const backHandlerRef = useRef<(canGoBack?: boolean) => void>(() => { });
-  const backAdInFlightRef = useRef(false);
 
   useEffect(() => {
     backHandlerRef.current = handleBackNavigation;
@@ -862,6 +919,7 @@ export function App() {
           locale={locale}
           onLocaleChange={handleLocaleChange}
           onOpenReportIssue={() => setReportOpen(true)}
+          onOpenWhatsNew={() => setWhatsNewOpen(true)}
           onClose={() => setSettingsOpen(false)}
         />
 
@@ -894,6 +952,44 @@ export function App() {
           supportEmail={SUPPORT_EMAIL}
           onClose={() => setReportOpen(false)}
         />
+
+        <WhatsNewModal
+          open={whatsNewOpen}
+          locale={locale}
+          updateAvailable={updateStatus.updateAvailable}
+          latestVersionName={updateStatus.latestVersionName}
+          onUpdateNow={handleTriggerPlayStoreUpdate}
+          onClose={handleCloseWhatsNew}
+        />
+
+        {isBackAdLoading && (
+          <div
+            role="status"
+            aria-live="polite"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 70,
+              backgroundColor: 'rgba(2, 6, 23, 0.65)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
+            }}
+          >
+            <div
+              className="card"
+              style={{
+                padding: '14px 20px',
+                fontSize: '0.92rem',
+                fontWeight: 700,
+                color: '#f8fafc',
+              }}
+            >
+              {t.loadingAdLabel ?? 'Зареждане...'}
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

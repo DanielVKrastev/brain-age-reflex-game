@@ -141,6 +141,15 @@ export interface TranslationDictionary {
     livesFullLabel: string;
     closeModalButton: string;
     lostLifeNotice: string;
+
+    // What's new
+    whatsNewTitle: string;
+    whatsNewItems: string[];
+    whatsNewGotIt: string;
+    updateAvailableNotice: string;
+    updateInPlayStoreCta: string;
+    appVersionLabel: string;
+    whatsNewButtonLabel: string;
 }
 
 export const SUPPORTED_LOCALES: Array<{ code: AppLocale; label: string }> = [
@@ -299,6 +308,17 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         closeModalButton: 'Затвори',
         lostLifeNotice: '💔 -1 ❤️ ({lives}/{max})',
         settingsTitle: 'Настройки',
+        whatsNewTitle: 'Какво е новото във v{version}',
+        whatsNewItems: [
+        'Интерстициални реклами на всеки две завършени нива при преходи и бутоните „Начало“ и „Назад“ в нормалния режим.',
+        'Защита срещу двойно натискане при преходи от екрана за резултат.',
+        'Преглед на версията, бележки за промените и проверка за актуализация в Google Play.',
+        ],
+        whatsNewGotIt: 'Разбрах',
+        updateAvailableNotice: 'Налична е по-нова версия в Google Play ({version}).',
+        updateInPlayStoreCta: 'Обнови от Google Play',
+        appVersionLabel: 'Версия: v{version} ({code})',
+        whatsNewButtonLabel: 'Какво е новото',
     },
     en: {
         appTitle: 'Brain Age & Reflex',
@@ -442,6 +462,17 @@ export const TRANSLATIONS: Record<AppLocale, Partial<TranslationDictionary>> & {
         closeModalButton: 'Close',
         lostLifeNotice: '💔 -1 ❤️ ({lives}/{max})',
         settingsTitle: 'Settings',
+        whatsNewTitle: "What's new in v{version}",
+        whatsNewItems: [
+        'Interstitial ads every two completed normal levels across result transitions, Home, and Back.',
+        'Transition guards to prevent double taps on the level result screen.',
+        'Version info, release notes, and Google Play update check.',
+        ],
+        whatsNewGotIt: 'Got it',
+        updateAvailableNotice: 'A newer version is available on Google Play ({version}).',
+        updateInPlayStoreCta: 'Update in Google Play',
+        appVersionLabel: 'Version: v{version} ({code})',
+        whatsNewButtonLabel: "What's new",
     },
     de: {
         appTitle: 'Brain Age & Reflex',

@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { APP_VERSION_CODE, APP_VERSION_NAME } from '../config/appRelease';
 import {
+  formatText,
   getIssueReportTranslations,
   getTranslations,
   SUPPORTED_LOCALES,
@@ -11,6 +13,7 @@ interface SettingsModalProps {
   locale: AppLocale;
   onLocaleChange: (nextLocale: AppLocale) => void;
   onOpenReportIssue: () => void;
+  onOpenWhatsNew: () => void;
   onClose: () => void;
 }
 
@@ -19,6 +22,7 @@ export function SettingsModal({
   locale,
   onLocaleChange,
   onOpenReportIssue,
+  onOpenWhatsNew,
   onClose,
 }: SettingsModalProps) {
   const t = useMemo(() => getTranslations(locale), [locale]);
@@ -57,7 +61,7 @@ export function SettingsModal({
             alignItems: 'center',
           }}
         >
-          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>⚙️ Настройки</h2>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>⚙️ {t.settingsTitle}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -79,7 +83,7 @@ export function SettingsModal({
             htmlFor="settings-language-select"
             style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 700 }}
           >
-            Език / Language
+            {rt.reportIssueMetaLocale}
           </label>
           <select
             id="settings-language-select"
@@ -129,6 +133,45 @@ export function SettingsModal({
           <span>!</span>
           <span>{rt.reportIssueButton}</span>
         </button>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
+            paddingTop: '10px',
+            borderTop: '1px solid rgba(148, 163, 184, 0.16)',
+            fontSize: '0.82rem',
+            color: '#94a3b8',
+          }}
+        >
+          <span>
+            {formatText(t.appVersionLabel ?? 'Версия: v{version} ({code})', {
+              version: APP_VERSION_NAME,
+              code: APP_VERSION_CODE,
+            })}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenWhatsNew();
+            }}
+            style={{
+              background: 'transparent',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              color: '#e2e8f0',
+              borderRadius: '8px',
+              padding: '6px 10px',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            {t.whatsNewButtonLabel ?? 'Какво е новото'}
+          </button>
+        </div>
 
         <button
           type="button"
