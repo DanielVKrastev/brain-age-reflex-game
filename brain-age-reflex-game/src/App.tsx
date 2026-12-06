@@ -12,6 +12,7 @@ import { ReportIssueModal } from './components/ReportIssueModal';
 import { ResultCard } from './components/ResultCard';
 import { APP_VERSION_NAME } from './config/appRelease';
 import { WhatsNewModal } from './components/WhatsNewModal';
+import { ensureAdMobConsent } from './utils/adConsent';
 import {
   checkPlayStoreUpdate,
   triggerPlayStoreUpdate,
@@ -213,6 +214,10 @@ export function App() {
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    void ensureAdMobConsent();
   }, []);
 
   const handleCloseWhatsNew = useCallback(() => {

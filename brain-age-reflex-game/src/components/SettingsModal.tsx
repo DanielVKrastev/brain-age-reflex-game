@@ -1,5 +1,10 @@
-import { useMemo } from 'react';
-import { APP_VERSION_CODE, APP_VERSION_NAME } from '../config/appRelease';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  APP_VERSION_CODE,
+  APP_VERSION_NAME,
+  openPlayStoreRating,
+  openPrivacyPolicy,
+} from '../config/appRelease';
 import {
   formatText,
   getIssueReportTranslations,
@@ -7,6 +12,10 @@ import {
   SUPPORTED_LOCALES,
   type AppLocale,
 } from '../i18n/translations';
+import {
+  isPrivacyOptionsRequired,
+  openAdPrivacyOptions,
+} from '../utils/adConsent';
 
 interface SettingsModalProps {
   open: boolean;
@@ -27,6 +36,22 @@ export function SettingsModal({
 }: SettingsModalProps) {
   const t = useMemo(() => getTranslations(locale), [locale]);
   const rt = useMemo(() => getIssueReportTranslations(locale), [locale]);
+  const [showAdPrivacyButton, setShowAdPrivacyButton] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+
+    void isPrivacyOptionsRequired().then((required) => {
+      if (active) {
+        setShowAdPrivacyButton(required);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -133,6 +158,67 @@ export function SettingsModal({
           <span>!</span>
           <span>{rt.reportIssueButton}</span>
         </button>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={openPlayStoreRating}
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              borderRadius: '11px',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              backgroundColor: 'rgba(56, 189, 248, 0.12)',
+              color: '#38bdf8',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            ⭐ {t.rateAppButtonLabel ?? 'Оцени в Google Play'}
+          </button>
+
+          <button
+            type="button"
+            onClick={openPrivacyPolicy}
+            style={{
+              width: '100%',
+              padding: '9px 12px',
+              borderRadius: '11px',
+              border: '1px solid rgba(148, 163, 184, 0.25)',
+              backgroundColor: 'rgba(30, 41, 59, 0.65)',
+              color: '#e2e8f0',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            {t.privacyPolicyButtonLabel ?? 'Политика за поверителност'}
+          </button>
+
+          {showAdPrivacyButton && (
+            <button
+              type="button"
+              onClick={() => {
+                void openAdPrivacyOptions();
+              }}
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: '11px',
+                border: '1px solid rgba(148, 163, 184, 0.25)',
+                backgroundColor: 'rgba(30, 41, 59, 0.65)',
+                color: '#cbd5e1',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {t.adPrivacySettingsButtonLabel ??
+                'Настройки за поверителност (реклами)'}
+            </button>
+          )}
+        </div>
 
         <div
           style={{
